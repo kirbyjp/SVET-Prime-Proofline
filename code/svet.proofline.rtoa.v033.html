@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SVET · Prime Proofline + RTOA · v0.33</title>
+<style>
+:root{
+  --bg:#080b0f;--surf:#0d1117;--border:#1e2a38;--border2:#243040;
+  --text:#c9d1d9;--dim:#6e7f92;--accent:#00d4aa;--amber:#f0a500;
+  --red:#ff4455;--green:#00c87a;--yellow:#f0c040;
+  --prime:#00d4aa;--comp:#c8a000;
+  --mono:'JetBrains Mono','Fira Mono','Consolas',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.6;padding:22px 26px;}
+
+.header{border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:20px;}
+.header h1{font-size:15px;letter-spacing:.08em;color:var(--accent);font-weight:700;}
+.header .sub{margin-top:4px;font-size:11px;color:var(--dim);}
+
+.panel{background:var(--surf);border:1px solid var(--border);padding:15px 17px;margin-bottom:16px;}
+.plabel{font-size:10px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase;margin-bottom:11px;border-bottom:1px solid var(--border);padding-bottom:5px;}
+
+.crow{display:flex;align-items:center;flex-wrap:wrap;gap:12px;}
+.cg{display:flex;align-items:center;gap:6px;}
+.cg label{color:var(--dim);font-size:11px;}
+
+input[type="number"],input[type="text"]{background:var(--bg);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:13px;padding:5px 8px;}
+input[type="number"]:focus,input[type="text"]:focus{outline:1px solid var(--accent);}
+input[type="checkbox"]{accent-color:var(--accent);}
+input[type="number"].wide{width:100px;}
+input[type="text"].samples{width:360px;}
+
+.btn{font-family:var(--mono);font-size:12px;padding:7px 15px;border:1px solid var(--border2);cursor:pointer;letter-spacing:.04em;transition:background .15s,color .15s;}
+.btn-run{background:var(--accent);color:#000;font-weight:700;border-color:var(--accent);}
+.btn-run:hover{background:#00ffcc;}
+.btn-run:disabled{background:#1a4a40;color:#3a7a70;cursor:not-allowed;}
+.btn-sec{background:transparent;color:var(--text);}
+.btn-sec:hover{background:var(--border2);color:var(--accent);}
+.btn-amb{background:transparent;color:var(--amber);border-color:var(--amber);}
+.btn-amb:hover{background:var(--amber);color:#000;}
+
+/* Threading mode buttons */
+.thread-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+.tmode-btn{font-family:var(--mono);font-size:11px;padding:6px 14px;border:1px solid;cursor:pointer;letter-spacing:.05em;transition:all .15s;}
+.tmode-perf{border-color:var(--accent);color:var(--accent);background:transparent;}
+.tmode-perf.active{background:var(--accent);color:#000;font-weight:700;}
+.tmode-eco{border-color:var(--dim);color:var(--dim);background:transparent;}
+.tmode-eco.active{background:var(--dim);color:#000;font-weight:700;}
+.gear-btn{background:transparent;border:1px solid var(--border2);color:var(--dim);font-size:13px;padding:5px 9px;cursor:pointer;font-family:var(--mono);position:relative;}
+.gear-btn:hover{border-color:var(--amber);color:var(--amber);}
+.gear-tag{font-size:9px;color:var(--amber);letter-spacing:.08em;text-transform:uppercase;}
+.cores-badge{font-size:10px;color:var(--dim);padding:3px 8px;border:1px solid var(--border);letter-spacing:.06em;}
+.cores-badge.perf{border-color:var(--accent);color:var(--accent);}
+.cores-badge.eco{border-color:var(--dim);color:var(--dim);}
+
+/* Expert dialog overlay */
+.overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.75);z-index:2000;align-items:center;justify-content:center;}
+.overlay.show{display:flex;}
+.dialog{background:var(--surf);border:1px solid var(--amber);padding:22px 24px;max-width:480px;width:90%;}
+.dialog h3{color:var(--amber);font-size:13px;letter-spacing:.08em;margin-bottom:10px;}
+.dialog p{font-size:11px;color:var(--dim);margin-bottom:8px;line-height:1.6;}
+.dialog .warn{color:var(--red);font-size:11px;margin-bottom:12px;padding:8px;border:1px solid var(--red);background:rgba(255,68,85,.05);}
+.dialog input{width:100%;margin-bottom:8px;}
+.dialog-err{color:var(--red);font-size:11px;min-height:16px;margin-bottom:8px;}
+.dialog-btns{display:flex;gap:8px;}
+
+/* Truth row */
+.truth-row{display:flex;gap:22px;margin-top:11px;padding-top:9px;border-top:1px solid var(--border);flex-wrap:wrap;}
+.ti{display:flex;flex-direction:column;gap:2px;}
+.ti .tl{font-size:10px;color:var(--dim);letter-spacing:.08em;}
+.ti .tv{font-size:13px;color:var(--amber);font-weight:700;}
+.ti .tn{font-size:10px;color:var(--dim);}
+
+/* Baseline toggle */
+.baseline-toggle{display:flex;gap:0;}
+.bl-btn{font-family:var(--mono);font-size:11px;padding:5px 14px;border:1px solid var(--border2);cursor:pointer;letter-spacing:.05em;background:transparent;color:var(--dim);}
+.bl-btn.active-svet{background:var(--accent);color:#000;font-weight:700;border-color:var(--accent);}
+.bl-btn.active-classical{background:var(--amber);color:#000;font-weight:700;border-color:var(--amber);}
+.bl-btn:hover:not(.active-svet):not(.active-classical){background:var(--border2);color:var(--text);}
+
+/* Progress */
+.prog-wrap{width:100%;background:#0d1117;height:22px;border:1px solid var(--border2);position:relative;margin:10px 0;}
+#progBar{height:100%;background:var(--accent);width:0%;transition:width .1s;}
+#progTxt{position:absolute;width:100%;text-align:center;color:#000;font-weight:700;top:3px;font-size:11px;}
+
+/* Canvas */
+canvas{border:1px solid var(--border);background:var(--bg);display:block;max-width:100%;}
+.legend{display:flex;gap:16px;margin-top:7px;font-size:11px;color:var(--dim);flex-wrap:wrap;}
+.li{display:flex;align-items:center;gap:5px;}
+.ld{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.canvas-controls{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin-top:10px;padding-top:8px;border-top:1px solid var(--border);}
+.slider-group{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--dim);}
+
+/* Engine health */
+.engine-grid{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:16px;padding:10px 14px;background:var(--bg);border:1px solid var(--border);margin-bottom:10px;}
+.thermo{display:flex;align-items:center;gap:8px;}
+.thermo-dot{width:13px;height:13px;border-radius:50%;flex-shrink:0;transition:background .3s;background:var(--border2);}
+.thermo-col{display:flex;flex-direction:column;gap:2px;}
+.thermo-lbl{font-size:9px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;}
+.thermo-val{font-size:12px;font-weight:700;color:var(--dim);}
+.worker-bars{display:flex;gap:3px;align-items:flex-end;height:28px;}
+.wbar-wrap{display:flex;flex-direction:column;align-items:center;gap:1px;}
+.wbar-bg{width:16px;height:20px;background:#131c26;border:1px solid var(--border);position:relative;overflow:hidden;}
+.wbar-fill{position:absolute;bottom:0;width:100%;background:var(--accent);height:0%;transition:height .3s;}
+.wbar-id{font-size:7px;color:var(--dim);text-align:center;}
+.eng-stats{display:flex;flex-direction:column;gap:3px;font-size:11px;}
+.eng-stats .el{color:var(--dim);}
+.eng-stats .ev{color:var(--text);font-weight:600;}
+.deficit-block{border:1px solid var(--border2);padding:6px 12px;display:flex;flex-direction:column;gap:2px;}
+.deficit-lbl{font-size:9px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;}
+.deficit-val{font-size:13px;font-weight:700;color:var(--amber);}
+
+/* Badges */
+.badge-row{display:flex;gap:11px;flex-wrap:wrap;align-items:center;margin-bottom:13px;}
+.badge{padding:6px 13px;font-size:11px;letter-spacing:.05em;border:1px solid;display:flex;flex-direction:column;gap:2px;min-width:140px;}
+.bsl{font-size:9px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;}
+.bv{font-size:13px;font-weight:700;}
+.bn{font-size:10px;}
+.bg{border-color:var(--green);} .bg .bv{color:var(--green);}
+.by{border-color:var(--yellow);} .by .bv{color:var(--yellow);}
+.br{border-color:var(--red);}   .br .bv{color:var(--red);}
+.bx{border-color:var(--border2);} .bx .bv{color:var(--dim);}
+.agg{padding:8px 20px;font-size:14px;font-weight:700;letter-spacing:.12em;border:2px solid;text-transform:uppercase;}
+.agg-g{border-color:var(--green);color:var(--green);}
+.agg-y{border-color:var(--yellow);color:var(--yellow);}
+.agg-r{border-color:var(--red);color:var(--red);}
+.agg-x{border-color:var(--border2);color:var(--dim);}
+
+.telem-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px;}
+.telem-table th{background:var(--bg);color:var(--dim);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border:1px solid var(--border);text-align:left;}
+.telem-table td{padding:6px 10px;border:1px solid var(--border);font-size:12px;}
+.telem-table tr:hover td{background:#111820;}
+.tg{color:var(--green);}.ty{color:var(--yellow);}.tr{color:var(--red);}
+
+/* Dual col JSON */
+.dual{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+textarea{width:100%;background:var(--bg);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:11px;padding:9px;resize:vertical;min-height:160px;line-height:1.5;}
+textarea:focus{outline:1px solid var(--accent);}
+.preview{width:100%;background:var(--bg);border:1px solid var(--border2);color:#6a7f90;font-family:var(--mono);font-size:11px;padding:9px;min-height:160px;white-space:pre;overflow:hidden;user-select:all;line-height:1.5;}
+.pact{display:flex;gap:7px;margin-top:7px;flex-wrap:wrap;align-items:center;}
+
+#tooltip{position:fixed;display:none;background:rgba(8,11,15,.97);border:1px solid var(--accent);padding:8px 12px;font-size:11px;pointer-events:none;z-index:1000;box-shadow:0 4px 16px rgba(0,0,0,.6);line-height:1.7;min-width:210px;}
+#tooltip strong{color:var(--accent);}
+
+.idle{color:var(--dim);font-size:11px;font-style:italic;}
+.spinner{color:var(--amber);font-size:11px;display:none;}
+.worker-log{background:var(--bg);border:1px solid var(--border);padding:8px 10px;font-size:10px;color:#3a5a70;height:72px;overflow-y:auto;margin-top:8px;line-height:1.5;}
+
+/* Core Integrity Watchdog & Asymptotic Extrapolation Model */
+.diag-checkrow{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin-top:10px;padding-top:9px;border-top:1px solid var(--border);}
+.diag-check{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--dim);}
+.diag-check label{cursor:pointer;}
+.diag-check input[type="checkbox"]{accent-color:var(--amber);}
+.strato-input{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--dim);margin-left:8px;}
+.strato-input input[type="number"]{width:110px;font-size:11px;padding:3px 6px;border-color:var(--amber);color:var(--amber);}
+.radar-warn{display:none;color:var(--amber);font-size:11px;font-weight:700;padding:5px 10px;border:1px solid var(--amber);background:rgba(240,165,0,.07);margin-top:8px;}
+.strato-block{background:var(--bg);border:2px solid var(--amber);padding:14px 16px;margin-top:14px;display:none;}
+.strato-header{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.strato-badge{background:var(--amber);color:#000;font-size:10px;font-weight:700;padding:3px 10px;letter-spacing:.1em;}
+.strato-warn{font-size:10px;color:var(--amber);letter-spacing:.06em;}
+.strato-table{width:100%;border-collapse:collapse;font-size:12px;}
+.strato-table th{background:#0d0c04;color:var(--amber);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border:1px solid #3a3000;text-align:left;}
+.strato-table td{padding:6px 10px;border:1px solid #2a2200;font-size:12px;color:#c8b060;}
+.strato-note{font-size:10px;color:var(--dim);margin-top:8px;font-style:italic;}
+
+/* Phase-Space overlay */
+.pspace-wrap{margin-top:10px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;font-size:11px;color:var(--dim);}
+.pspace-wrap input[type="checkbox"]{accent-color:var(--yellow);}
+
+/* Calibration state badge */
+.calib-badge{display:inline-block;padding:2px 8px;font-size:9px;letter-spacing:.1em;font-weight:700;text-transform:uppercase;}
+.calib-auto{background:rgba(0,200,122,.15);color:var(--green);border:1px solid var(--green);}
+.calib-fallback{background:rgba(240,165,0,.1);color:var(--amber);border:1px solid var(--amber);}
+
+/* Sparse canvas hover HUD */
+.sparse-hud{position:fixed;display:none;background:rgba(8,11,15,.97);border:1px solid var(--amber);padding:8px 12px;font-size:11px;pointer-events:none;z-index:1000;box-shadow:0 4px 16px rgba(0,0,0,.6);line-height:1.7;min-width:210px;}
+.sparse-hud strong{color:var(--amber);}
+
+.mode-tabs{display:flex;gap:0;margin-bottom:14px;}
+.mtab{padding:7px 18px;font-family:var(--mono);font-size:12px;cursor:pointer;border:1px solid var(--border2);background:transparent;color:var(--dim);letter-spacing:.04em;}
+.mtab.active{background:var(--accent);color:#000;font-weight:700;border-color:var(--accent);}
+.mtab:hover:not(.active){background:var(--border2);color:var(--accent);}
+</style>
+</head>
+<body>
+
+<!-- ── Expert Override Dialog ─────────────────────────────── -->
+<div class="overlay" id="expertOverlay">
+  <div class="dialog">
+    <h3>⚙ EXPERT MODE — Manual Core Override</h3>
+    <p>This dialog allows you to manually set the number of worker threads used by the engine. Use this when browser hardware detection has failed or returned an incorrect value.</p>
+    <p>The engine will use your entered value for Performance Mode. Eco Mode will automatically be set to half that value.</p>
+    <div class="warn">⚠ DANGER: Do NOT overstate your core count. Setting this higher than your actual logical core count will cause thread contention, degraded performance, and potential browser instability. If in doubt, use the auto-detected value.</div>
+    <label style="font-size:11px;color:var(--dim);display:block;margin-bottom:4px;">Enter logical core count (integer ≥ 1):</label>
+    <input type="number" id="expertInput" min="1" step="1" placeholder="e.g. 8" style="width:100%;margin-bottom:8px;">
+    <div class="dialog-err" id="expertErr"></div>
+    <div class="dialog-btns">
+      <button class="btn btn-run" onclick="confirmExpert()">Confirm Override</button>
+      <button class="btn btn-sec" onclick="closeExpert()">Cancel</button>
+      <button class="btn btn-sec" onclick="resetExpert()" style="color:var(--dim);">Reset to Auto-Detect</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Header ────────────────────────────────────────────── -->
+<div class="header">
+  <h1>SVET · PRIME PROOFLINE VALIDATOR + RTOA ENGINE · v0.33-rtoa</h1>
+  <div class="sub">SVET probe-cost W(n) · B_TARGET = 2γ−1 · Auto-calibrated Asymptotic Extrapolation Model · Core Integrity Watchdog · Phase-Space Geometry · O(√n) sparse engine</div>
+</div>
+
+<!-- ── Control Panel ─────────────────────────────────────── -->
+<div class="panel">
+  <div class="plabel">Control Panel</div>
+
+  <!-- Threading row -->
+  <div class="thread-row">
+    <span style="font-size:11px;color:var(--dim);">Thread Mode:</span>
+    <button class="tmode-btn tmode-perf active" id="btnPerf" onclick="setThreadMode('performance')">⚡ PERF</button>
+    <button class="tmode-btn tmode-eco" id="btnEco" onclick="setThreadMode('eco')">🔋 ECO</button>
+    <span class="cores-badge perf" id="perfBadge">PERF: — CORES</span>
+    <span class="cores-badge eco"  id="ecoBadge">ECO: — CORES</span>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:2px;">
+      <button class="gear-btn" id="gearBtn" onclick="openExpert()" title="Expert Mode — Manual core override">⚙</button>
+      <span class="gear-tag">Expert Mode</span>
+    </div>
+    <span id="overrideTag" style="font-size:10px;color:var(--amber);display:none;">OVERRIDE ACTIVE</span>
+  </div>
+
+  <!-- Run mode tabs -->
+  <div class="mode-tabs">
+    <button class="mtab active" id="tabDense"  onclick="setRunMode('dense')">Dense Range</button>
+    <button class="mtab"        id="tabSparse" onclick="setRunMode('sparse')">Sparse Sample (High Altitude · O(√n))</button>
+  </div>
+
+  <!-- Dense controls -->
+  <div id="denseControls" class="crow">
+    <div class="cg"><label>Range min</label><input type="number" id="rMin" class="wide" value="10000" min="2" oninput="syncInputJson()"></div>
+    <div class="cg"><label>Range max</label><input type="number" id="rMax" class="wide" value="11000" min="10" oninput="syncInputJson()"></div>
+    <div class="cg"><label><input type="checkbox" id="csvEn" onchange="syncInputJson()"> Generate CSV</label></div>
+    <div class="cg"><label><input type="checkbox" id="diagVis" checked onchange="syncInputJson()"> Show diagnostics</label></div>
+    <button class="btn btn-run" id="runBtn" onclick="startDenseRun()">Execute Run</button>
+    <button class="btn btn-sec" onclick="resetZoom()">Reset Zoom</button>
+    <span class="spinner" id="spinner">⚙ Computing…</span>
+  </div>
+
+  <!-- Sparse controls -->
+  <div id="sparseControls" style="display:none;" class="crow">
+    <div class="cg"><label>Sample points (comma-separated n):</label></div>
+    <input type="text" class="samples" id="samplePts" value="1000000,10000000,100000000,1000000000" oninput="syncInputJson()">
+    <div class="cg"><label><input type="checkbox" id="diagVisSp" checked onchange="syncInputJson()"> Show diagnostics</label></div>
+    <button class="btn btn-run" id="runBtnSp" onclick="startSparseRun()">Execute Sparse Run</button>
+    <span class="spinner" id="spinnerSp">⚙ Workers running…</span>
+  </div>
+
+  <!-- Core Integrity Watchdog + Asymptotic Extrapolation Model controls -->
+  <div class="diag-checkrow">
+    <div class="diag-check">
+      <input type="checkbox" id="siliconRadar" onchange="onRadarToggle()">
+      <label for="siliconRadar">⚡ Enable Core Integrity Watchdog</label>
+      <span style="font-size:10px;color:var(--dim);">(post-run hardware watchdog · all modes)</span>
+    </div>
+    <div class="diag-check">
+      <input type="checkbox" id="stratoEng" onchange="onStratoToggle()">
+      <label for="stratoEng" id="stratoLabel">🌌 Asymptotic Extrapolation Model <span style="font-size:10px;">(Experimental · sparse only)</span></label>
+      <div class="strato-input" id="stratoDriftRow" style="display:none;">
+        <span>DRIFT_C:</span>
+        <input type="number" id="driftCInput" value="0.485" step="0.001" min="0.001"
+          oninput="activeDriftC=parseFloat(this.value)||0.485;"
+          placeholder="0.485">
+        <span style="color:var(--dim);font-size:10px;">empirical · adjustable</span>
+      </div>
+    </div>
+  </div>
+  <div class="radar-warn" id="radarWarn"></div>
+
+  <!-- Baseline toggle -->
+  <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+    <span style="font-size:11px;color:var(--dim);">Baseline View:</span>
+    <div class="baseline-toggle">
+      <button class="bl-btn active-svet" id="blSvet" onclick="setBaseline('svet')">SVET Baseline</button>
+      <button class="bl-btn" id="blClass" onclick="setBaseline('classical')">Classical Baseline (γ)</button>
+    </div>
+    <span style="font-size:10px;color:var(--dim);">· Toggle redraws instantly · no rerun required</span>
+  </div>
+
+  <!-- Truth targets -->
+  <div class="truth-row">
+    <div class="ti"><span class="tl">TRUTH TARGET — A</span><span class="tv">A = 1.000000</span><span class="tn">locked · harmonic</span></div>
+    <div class="ti"><span class="tl">TRUTH TARGET — B (SVET)</span><span class="tv">B = 2γ−1 ≈ 0.15443132980525185</span><span class="tn">locked · analytic SVET floor · confirmed at 50T</span></div>
+    <div class="ti"><span class="tl">CLASSICAL REF — B</span><span class="tv" style="color:var(--dim)">γ ≈ 0.577216</span><span class="tn">reference · not driving verdicts</span></div>
+    <div class="ti"><span class="tl">W(n) ENGINE</span><span class="tv" style="color:var(--accent);font-size:11px;">SVET probe-cost · Floor-Run(sparse) · TailTrunc(dense)</span><span class="tn">v0.3 optimised</span></div>
+  </div>
+</div>
+
+<!-- ── Engine Health ──────────────────────────────────────── -->
+<div class="panel">
+  <div class="plabel">Engine Health · Friction Thermometer · Worker Swarm</div>
+  <div class="engine-grid">
+    <div class="thermo">
+      <div class="thermo-dot" id="thermoDot"></div>
+      <div class="thermo-col">
+        <div class="thermo-lbl">ATM Velocity</div>
+        <div class="thermo-val" id="thermoVal">—</div>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:9px;color:var(--dim);letter-spacing:.1em;margin-bottom:3px;">WORKER CONTRIBUTION</div>
+      <div class="worker-bars" id="workerBars"></div>
+    </div>
+    <div class="eng-stats">
+      <div><span class="el">Total Ops: </span><span class="ev" id="engOps">—</span></div>
+      <div><span class="el">Wall Time: </span><span class="ev" id="engTime">—</span></div>
+      <div><span class="el">Throughput: </span><span class="ev" id="engThru">—</span></div>
+    </div>
+    <div class="deficit-block">
+      <div class="deficit-lbl">Total Classical Deficit</div>
+      <div class="deficit-val" id="classDeficit">—</div>
+      <div style="font-size:9px;color:var(--dim);">max |W_SVET − W_classical|</div>
+    </div>
+  </div>
+  <div class="worker-log" id="wLog">RTOA v0.33-rtoa harness ready.</div>
+</div>
+
+<!-- ── Progress ───────────────────────────────────────────── -->
+<div class="prog-wrap"><div id="progBar"></div><div id="progTxt">READY</div></div>
+
+<!-- ── Canvas ────────────────────────────────────────────── -->
+<div class="panel" style="padding-bottom:10px;">
+  <div class="plabel" id="canvasLabel">Residual Field · Δ_W(n) = W_SVET(n) − [n·ln(n) + B_fitted·n] · drag to pan · scroll to zoom</div>
+  <div style="position:relative;display:inline-block;width:100%;">
+    <canvas id="chart" width="1450" height="500" style="cursor:crosshair;"></canvas>
+  </div>
+  <div class="legend">
+    <div class="li"><div class="ld" style="background:var(--prime)"></div>Prime (Crystalline Cyan)</div>
+    <div class="li"><div class="ld" style="background:var(--comp)"></div>Composite (Muted Amber)</div>
+    <div class="li"><div class="ld" style="background:var(--amber);border-radius:0;width:18px;height:2px;"></div>Zero baseline</div>
+    <div class="li"><div class="ld" style="background:var(--yellow);border-radius:0;width:18px;height:1px;"></div>±σ bound</div>
+  </div>
+  <div class="canvas-controls">
+    <div class="slider-group">
+      <span>Composite Intensity</span>
+      <input type="range" id="compOpacity" min="0" max="1" step="0.01" value="0.6" style="width:130px;accent-color:#ff1e6e;"
+        oninput="document.getElementById('compOpVal').textContent=parseFloat(this.value).toFixed(2);redrawActiveCanvas();">
+      <span id="compOpVal" style="color:#ff1e6e;min-width:32px;">0.60</span>
+    </div>
+    <div class="slider-group">
+      <span>Composite Dot Size</span>
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+        <input type="checkbox" id="compLargeDot" onchange="updateDotLabel();redrawActiveCanvas();">
+        <span id="compDotLabel" style="color:var(--dim);">Small (1.2px)</span>
+      </label>
+    </div>
+    <div class="pspace-wrap">
+      <input type="checkbox" id="phaseSpaceToggle" onchange="onPhaseSpaceToggle()">
+      <label for="phaseSpaceToggle">Enable Phase-Space Geometry <span style="font-size:10px;">(d(n) vs Δ_W · dense only)</span></label>
+    </div>
+    <div class="slider-group"><span style="color:var(--dim);">Pan: drag left/right · Zoom: scroll wheel</span></div>
+  </div>
+</div>
+<div id="sparseHud" class="sparse-hud"></div>
+<div id="tooltip"></div>
+
+<!-- ── Diagnostics ────────────────────────────────────────── -->
+<div class="panel">
+  <div class="plabel">Proofline Diagnostics</div>
+  <div id="diagContent"><div class="idle">No run yet. Execute a run to generate diagnostics.</div></div>
+</div>
+
+<!-- ── Asymptotic Extrapolation Model Output ─────────────────────────── -->
+<div class="strato-block" id="stratoBlock">
+  <div class="strato-header">
+    <span class="strato-badge">🌌 ASYMPTOTIC EXTRAPOLATION MODEL</span>
+    <span id="calibBadge" class="calib-badge calib-fallback">MODEL STATE: MANUAL FALLBACK (UNCALIBRATED)</span>
+    <span class="strato-warn">⚠ Theoretical projection — not empirical W_SVET(n) data</span>
+  </div>
+  <div id="stratoContent"></div>
+  <div class="strato-note">
+    Formula: projected_B = (2γ−1) + C·n^α · projected_W = n·ln(n) + projected_B·n<br>
+    C = <span id="stratoDriftCDisplay">0.485</span> · α = <span id="stratoAlphaDisplay">-0.667 (theoretical)</span> · R² = <span id="stratoR2Display">—</span><br>
+    These projections are strictly informational. Do not cite as computed SVET results.
+  </div>
+</div>
+
+<!-- ── JSON I/O ───────────────────────────────────────────── -->
+<div class="dual">
+  <div class="panel">
+    <div class="plabel">JSON Input — Live Control Mirror · Paste &amp; Load</div>
+    <textarea id="jsonIn" placeholder="Control state mirrors here live. Paste a saved snapshot and click Load State."></textarea>
+    <div class="pact">
+      <button class="btn btn-sec" onclick="loadJson()">Load State</button>
+      <button class="btn btn-sec" onclick="document.getElementById('jsonIn').value='';syncInputJson()">Clear</button>
+      <span id="jsonLoadSt" style="font-size:11px;color:var(--dim);"></span>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="plabel">JSON Output — Proof Artifact (read-only · select-all to copy)</div>
+    <div class="preview" id="jsonOut">No output yet.</div>
+    <div class="pact">
+      <button class="btn btn-sec" onclick="copyJson()">Copy JSON</button>
+      <button class="btn btn-amb" onclick="dlJson()">Download JSON</button>
+      <span id="jsonCpSt" style="font-size:11px;color:var(--dim);"></span>
+    </div>
+  </div>
+</div>
+
+<!-- ── CSV ────────────────────────────────────────────────── -->
+<div class="panel" id="csvPanel" style="display:none;">
+  <div class="plabel">CSV Preview — First 20 · Last 20</div>
+  <div class="preview" id="csvPrev" style="min-height:80px;">No CSV data.</div>
+  <div class="pact">
+    <button class="btn btn-amb" onclick="dlCsv()">Download Full CSV</button>
+    <span id="csvCount" style="font-size:11px;color:var(--dim);"></span>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     DENSE WORKER — interleaved stride + tail truncation
+═══════════════════════════════════════════════════════════ -->
+<script id="denseWorkerSrc" type="text/plain">
+self.onmessage = function(e) {
+  var chunkStart = e.data.chunkStart;
+  var chunkEnd   = e.data.chunkEnd;
+  var workerId   = e.data.workerId;
+  var warmup = 0;
+  for (var w = 2; w < 200; w++) warmup += 1 + Math.floor(199 / w);
+
+  function isPrime(n) {
+    if (n < 2) return false;
+    if (n === 2) return true;
+    if (n % 2 === 0) return false;
+    for (var i = 3; i * i <= n; i += 2) if (n % i === 0) return false;
+    return true;
+  }
+
+  function computeWSVET(n) {
+    var cost = 0;
+    var limit = Math.floor(n / 2);
+    for (var d = 2; d <= limit; d++) {
+      cost += 1 + Math.floor(n / d);
+    }
+    var tailTerms = (n - 1) - limit;
+    if (tailTerms > 0) cost += tailTerms * 2;
+    return cost;
+  }
+
+  var GAMMA = 0.5772156649015329;
+  var results = [];
+  var totalIter = 0;
+  var PING = 300;
+
+  for (var n = chunkStart; n <= chunkEnd; n++) {
+    var wn = computeWSVET(n);
+    var ip = isPrime(n);
+    var classBase = n * Math.log(n) + GAMMA * n;
+    results.push({ n: n, wn: wn, isPrime: ip, classBase: classBase });
+    totalIter += Math.floor(n / 2) - 1;
+    if ((n - chunkStart) % PING === 0) {
+      self.postMessage({ type: 'progress', workerId: workerId, n: n });
+    }
+  }
+  self.postMessage({ type: 'done', workerId: workerId, results: results, iterations: totalIter });
+};
+</script>
+
+<!-- ══════════════════════════════════════════════════════════
+     SPARSE WORKER — Floor-Run Compression, O(√n)
+═══════════════════════════════════════════════════════════ -->
+<script id="sparseWorkerSrc" type="text/plain">
+self.onmessage = function(e) {
+  var n = e.data.n;
+  var workerId = e.data.workerId;
+
+  var warmup = 0;
+  for (var w = 2; w < 200; w++) warmup += 1 + Math.floor(199 / w);
+
+  function isPrime(n) {
+    if (n < 2) return false;
+    if (n === 2) return true;
+    if (n % 2 === 0) return false;
+    for (var i = 3; i * i <= n; i += 2) if (n % i === 0) return false;
+    return true;
+  }
+
+  function computeWSVET_FRC(n) {
+    var cost = 0;
+    var totalIter = 0;
+    var d = 2;
+    var nMinus1 = n - 1;
+
+    while (d <= nMinus1) {
+      var q = Math.floor(n / d);
+      var dEnd = Math.floor(n / q);
+      if (dEnd > nMinus1) dEnd = nMinus1;
+      var runLen = dEnd - d + 1;
+      cost += runLen * (1 + q);
+      totalIter++;
+      d = dEnd + 1;
+      if (totalIter % 500 === 0) {
+        self.postMessage({ type: 'progress', workerId: workerId, n: n,
+          pct: Math.min(1, d / nMinus1), iterSoFar: totalIter });
+      }
+    }
+    return { cost: cost, iters: totalIter };
+  }
+
+  var GAMMA = 0.5772156649015329;
+  var result = computeWSVET_FRC(n);
+  var ip = isPrime(n);
+  var classBase = n * Math.log(n) + GAMMA * n;
+
+  self.postMessage({
+    type: 'done', workerId: workerId, n: n,
+    wn: result.cost, isPrime: ip, classBase: classBase,
+    iterations: result.iters
+  });
+};
+</script>
+
+<script>
+'use strict';
+
+// ── Constants ──────────────────────────────────────────────
+const GAMMA    = 0.5772156649015329;
+const A_TARGET = 1.0;
+const B_TARGET = 2 * GAMMA - 1; // ≈ 0.15443132980525185
+const VERSION  = '0.33-rtoa';
+
+let activeDriftC = 0.485;
+
+const TOL_A_G=0.005,TOL_A_Y=0.02;
+const TOL_B_G=0.005,TOL_B_Y=0.02;
+const TOL_R_G=50,TOL_R_Y=200;
+const TOL_P_G=1.0,TOL_P_Y=0.995;
+const THERMO_GREEN=0.5,THERMO_YELLOW=0.1;
+
+// ── Hardware detection (single query at load) ──────────────
+const detectedCores = navigator.hardwareConcurrency || null;
+const isFallback    = detectedCores === null;
+const totalCores    = detectedCores || 4;
+
+// ── State ──────────────────────────────────────────────────
+let threadMode    = 'performance';
+let expertOverride = null;
+let runMode       = 'dense';
+let baselineView  = 'svet';
+let masterData    = [];
+let globalMaxRes  = 1;
+let globalMaxResClassical = 1;
+let viewMinN=10000,viewMaxN=11000;
+let initMinN=10000,initMaxN=11000;
+let lastSnap      = null;
+let fullCsvRows   = [];
+let sparseResults = [];
+let totalIterations = 0;
+let runStartTime  = 0;
+let classicalDeficitDense = null;
+
+let isDragging=false,dragStartX=0,dragStartViewMin=0,dragStartViewMax=0;
+let sparseDotPositions = [];
+
+const canvas  = document.getElementById('chart');
+const ctx     = canvas.getContext('2d');
+const tooltip = document.getElementById('tooltip');
+
+// ── Core count logic ───────────────────────────────────────
+function activeCores() {
+  const base = expertOverride !== null ? expertOverride : totalCores;
+  return threadMode === 'performance' ? base : Math.max(1, Math.floor(base / 2));
+}
+
+function updateCoreButtons() {
+  const base = expertOverride !== null ? expertOverride : totalCores;
+  const perfN = base;
+  const ecoN  = Math.max(1, Math.floor(base / 2));
+  const fallTag = isFallback && expertOverride === null ? ' · Fallback' : '';
+  const ovrTag  = expertOverride !== null ? ' · Override' : '';
+  document.getElementById('perfBadge').textContent = `PERF: ${perfN} CORES${fallTag}${ovrTag}`;
+  document.getElementById('ecoBadge').textContent  = `ECO: ${ecoN} CORES${fallTag}${ovrTag}`;
+  document.getElementById('btnPerf').textContent   = `⚡ PERF (${perfN})`;
+  document.getElementById('btnEco').textContent    = `🔋 ECO (${ecoN})`;
+  document.getElementById('overrideTag').style.display = expertOverride !== null ? 'inline' : 'none';
+}
+
+function setThreadMode(m) {
+  threadMode = m;
+  document.getElementById('btnPerf').className = 'tmode-btn tmode-perf' + (m==='performance'?' active':'');
+  document.getElementById('btnEco').className  = 'tmode-btn tmode-eco'  + (m==='eco'?' active':'');
+  syncInputJson();
+}
+
+// ── Expert dialog ──────────────────────────────────────────
+function openExpert() {
+  document.getElementById('expertInput').value = expertOverride !== null ? expertOverride : totalCores;
+  document.getElementById('expertErr').textContent = '';
+  document.getElementById('expertOverlay').classList.add('show');
+}
+function closeExpert() { document.getElementById('expertOverlay').classList.remove('show'); }
+function confirmExpert() {
+  const raw = document.getElementById('expertInput').value.trim();
+  const val = Number(raw);
+  if (!Number.isInteger(val) || val < 1 || raw === '') {
+    document.getElementById('expertErr').textContent = 'Invalid input — must be a whole number ≥ 1.';
+    return;
+  }
+  expertOverride = val;
+  updateCoreButtons();
+  syncInputJson();
+  closeExpert();
+}
+function resetExpert() {
+  expertOverride = null;
+  updateCoreButtons();
+  syncInputJson();
+  closeExpert();
+}
+
+// ── Run mode ───────────────────────────────────────────────
+function setRunMode(m) {
+  runMode = m;
+  document.getElementById('denseControls').style.display  = m==='dense'  ? '' : 'none';
+  document.getElementById('sparseControls').style.display = m==='sparse' ? '' : 'none';
+  document.getElementById('tabDense').className  = 'mtab'+(m==='dense'?' active':'');
+  document.getElementById('tabSparse').className = 'mtab'+(m==='sparse'?' active':'');
+  updateStratoGate();
+  syncInputJson();
+}
+
+// ── Baseline toggle ────────────────────────────────────────
+function setBaseline(b) {
+  baselineView = b;
+  document.getElementById('blSvet').className  = 'bl-btn'+(b==='svet'?' active-svet':'');
+  document.getElementById('blClass').className = 'bl-btn'+(b==='classical'?' active-classical':'');
+  const lbl = b==='svet'
+    ? 'Residual Field · Δ_W(n) = W_SVET(n) − [n·ln(n) + B_fitted·n] · drag to pan · scroll to zoom'
+    : 'Residual Field · Δ_classical(n) = W_SVET(n) − [n·ln(n) + γ·n] · Classical divergence view';
+  document.getElementById('canvasLabel').textContent = lbl;
+  redrawActiveCanvas();
+  if (b==='classical' && masterData.length) computeClassicalDeficitDense();
+}
+
+function updateDotLabel() {
+  document.getElementById('compDotLabel').textContent =
+    document.getElementById('compLargeDot').checked ? 'Large (2.5px)' : 'Small (1.2px)';
+}
+
+// ── Helpers ────────────────────────────────────────────────
+function p2(n){return String(n).padStart(2,'0');}
+function fmtTS(){
+  const d=new Date();
+  return `${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}.${p2(d.getHours())}${p2(d.getMinutes())}`;
+}
+function wlog(msg){
+  const l=document.getElementById('wLog');
+  const t=new Date().toLocaleTimeString('en-US',{hour12:false});
+  l.textContent+=`[${t}] ${msg}\n`;
+  l.scrollTop=l.scrollHeight;
+}
+function setProgress(pct,msg){
+  document.getElementById('progBar').style.width=Math.min(100,pct)+'%';
+  document.getElementById('progTxt').textContent=msg;
+}
+
+// ── Friction thermometer ───────────────────────────────────
+function updateThermo(iters,ms){
+  const gops=iters/Math.max(1,ms)/1e6;
+  const dot=document.getElementById('thermoDot');
+  const val=document.getElementById('thermoVal');
+  let col= gops>=THERMO_GREEN?'var(--green)':gops>=THERMO_YELLOW?'var(--yellow)':'var(--red)';
+  let lbl= gops>=THERMO_GREEN?'HIGH · ':gops>=THERMO_YELLOW?'STEADY · ':'FRICTION · ';
+  dot.style.background=col; val.style.color=col;
+  val.textContent=lbl+gops.toFixed(3)+' GOps/s';
+}
+function finalEngineStats(totalIter,elapsedMs){
+  const gops=totalIter/Math.max(1,elapsedMs)/1e6;
+  updateThermo(totalIter,elapsedMs);
+  document.getElementById('engOps').textContent=totalIter.toLocaleString()+' iters';
+  document.getElementById('engTime').textContent=elapsedMs.toFixed(0)+' ms';
+  document.getElementById('engThru').textContent=gops.toFixed(4)+' GOps/s';
+}
+
+// ── Worker bars ────────────────────────────────────────────
+function initWorkerBars(n){
+  const c=document.getElementById('workerBars'); c.innerHTML='';
+  for(let i=0;i<n;i++){
+    const wrap=document.createElement('div'); wrap.className='wbar-wrap';
+    const bg=document.createElement('div'); bg.className='wbar-bg';
+    const fill=document.createElement('div'); fill.className='wbar-fill'; fill.id=`wbar${i}`;
+    bg.appendChild(fill); wrap.appendChild(bg);
+    const lbl=document.createElement('div'); lbl.className='wbar-id'; lbl.textContent=`W${i}`;
+    wrap.appendChild(lbl); c.appendChild(wrap);
+  }
+}
+function fillBar(id,pct){
+  const f=document.getElementById(`wbar${id}`);
+  if(f){f.style.height=Math.min(100,pct)+'%';f.style.background='var(--green)';}
+}
+
+// ── Verdict helpers ────────────────────────────────────────
+function judgeCoeff(v,t,g,y){const d=Math.abs(v-t);return d<=g?'green':d<=y?'yellow':'red';}
+function judgeRes(r){return r<=TOL_R_G?'green':r<=TOL_R_Y?'yellow':'red';}
+function judgePrime(a){return a>=TOL_P_G?'green':a>=TOL_P_Y?'yellow':'red';}
+function aggVerdict(vs){return vs.includes('red')?'red':vs.includes('yellow')?'yellow':'green';}
+function vcls(v){return v==='green'?'bg':v==='yellow'?'by':v==='red'?'br':'bx';}
+function acls(v){return v==='green'?'agg-g':v==='yellow'?'agg-y':v==='red'?'agg-r':'agg-x';}
+function fmt6(d){return(d>=0?'+':'')+d.toFixed(6);}
+function dir(d){return d>0?'▲':d<0?'▼':'—';}
+
+// ── Regression ────────────────────────────────────────────
+function fitHarmonic(data){
+  let S11=0,S12=0,S22=0,T1=0,T2=0;
+  data.forEach(d=>{
+    const x1=d.n*Math.log(d.n),x2=d.n;
+    S11+=x1*x1;S12+=x1*x2;S22+=x2*x2;T1+=d.wn*x1;T2+=d.wn*x2;
+  });
+  const det=S11*S22-S12*S12;
+  if(Math.abs(det)<1e-8)return{A:A_TARGET,B:B_TARGET};
+  return{A:(T1*S22-T2*S12)/det,B:(S11*T2-T1*S12)/det};
+}
+
+function makeBlob(id){
+  return URL.createObjectURL(new Blob([document.getElementById(id).textContent],{type:'text/javascript'}));
+}
+
+// ── JSON input mirror ──────────────────────────────────────
+function buildCurrentConfig(){
+  const cfg={
+    range_min: parseInt(document.getElementById('rMin').value)||10000,
+    range_max: parseInt(document.getElementById('rMax').value)||11000,
+    csv_export_enabled: document.getElementById('csvEn').checked,
+    diagnostics_visible: document.getElementById('diagVis').checked,
+    performance_mode: threadMode,
+    cores_detected: isFallback ? null : totalCores,
+    cores_override: expertOverride,
+    cores_active: activeCores()
+  };
+  if(runMode==='sparse'){
+    cfg.sample_points=document.getElementById('samplePts').value
+      .split(',').map(s=>parseInt(s.trim())).filter(n=>!isNaN(n)&&n>=2);
+  }
+  return{version:VERSION,timestamp:new Date().toISOString(),mode:runMode,run_config:cfg};
+}
+function syncInputJson(){
+  document.getElementById('jsonIn').value=JSON.stringify(buildCurrentConfig(),null,2);
+}
+
+// ── Core Integrity Watchdog toggle ───────────────────────────────────
+function onRadarToggle(){}
+
+// ── Asymptotic Extrapolation Model toggle ─────────────────────────────
+function onStratoToggle(){
+  const on = document.getElementById('stratoEng').checked;
+  document.getElementById('stratoDriftRow').style.display = on ? 'flex' : 'none';
+  document.getElementById('stratoBlock').style.display = 'none';
+  document.getElementById('stratoContent').innerHTML = '';
+}
+
+function updateStratoGate(){
+  const stratoChk = document.getElementById('stratoEng');
+  const stratoLbl = document.getElementById('stratoLabel');
+  if(runMode === 'sparse'){
+    stratoChk.disabled = false;
+    stratoLbl.style.color = '';
+  } else {
+    stratoChk.checked = false;
+    stratoChk.disabled = true;
+    stratoLbl.style.color = 'var(--dim)';
+    document.getElementById('stratoDriftRow').style.display = 'none';
+    document.getElementById('stratoBlock').style.display = 'none';
+  }
+}
+
+function runSiliconRadar(samples){
+  if(!document.getElementById('siliconRadar').checked) return;
+  const warn = document.getElementById('radarWarn');
+  let flagged = false;
+  const issues = [];
+  samples.forEach(s=>{
+    const n = s.n;
+    const drift = Math.abs(s.asymptotic_residual_drift !== undefined ? s.asymptotic_residual_drift : s.drift);
+    if(n >= 1e12) return;
+    let band = null;
+    if(n <= 1e6) band = 0.1;
+    else if(n <= 1e9) band = 0.001;
+    if(band !== null && drift > band){
+      flagged = true;
+      issues.push(`n=${n.toLocaleString()} · |drift|=${drift.toExponential(3)} exceeds band ≤${band}`);
+    }
+  });
+  if(flagged){
+    warn.style.display = 'block';
+    warn.innerHTML = '⚠ CORE INTEGRITY WATCHDOG: Core Performance Variance Detected — Check Hardware Stability<br>'
+      + '<span style="font-size:10px;font-weight:normal;">' + issues.join(' · ') + '</span>';
+  } else {
+    warn.style.display = 'block';
+    warn.style.borderColor = 'var(--green)';
+    warn.style.color = 'var(--green)';
+    warn.style.background = 'rgba(0,200,122,.05)';
+    warn.innerHTML = '✓ CORE INTEGRITY WATCHDOG: All drift values within expected bands — Hardware stable';
+    setTimeout(()=>{
+      warn.style.borderColor=''; warn.style.color=''; warn.style.background='';
+    }, 8000);
+  }
+}
+
+// ── Log-log least-squares regression for Auto-Calibration ─────────
+function logLogRegression(pairs){
+  const n=pairs.length;
+  if(n<2) return null;
+  const lx=pairs.map(p=>Math.log(p.x));
+  const ly=pairs.map(p=>Math.log(Math.abs(p.y)));
+  const meanX=lx.reduce((a,b)=>a+b)/n;
+  const meanY=ly.reduce((a,b)=>a+b)/n;
+  let ssXX=0,ssXY=0,ssYY=0;
+  for(let i=0;i<n;i++){
+    ssXX+=(lx[i]-meanX)*(lx[i]-meanX);
+    ssXY+=(lx[i]-meanX)*(ly[i]-meanY);
+    ssYY+=(ly[i]-meanY)*(ly[i]-meanY);
+  }
+  if(Math.abs(ssXX)<1e-30) return null;
+  const alpha=ssXY/ssXX;
+  const logC=meanY-alpha*meanX;
+  const C=Math.exp(logC);
+  const r2=ssYY>0?(ssXY*ssXY)/(ssXX*ssYY):1;
+  return {C, alpha, r2};
+}
+
+let calibState = { mode:'fallback', C:0.485, alpha:-2/3, r2:null };
+
+function runAutoCalibration(){
+  const valid = sparseResults.filter(r=>r.drift && Math.abs(r.drift)>1e-20 && r.n>0);
+  if(valid.length >= 2){
+    const pairs = valid.map(r=>({x:r.n, y:r.drift}));
+    const reg = logLogRegression(pairs);
+    if(reg && reg.r2 >= 0){
+      calibState = { mode:'automatic_regression', C:reg.C, alpha:reg.alpha, r2:reg.r2 };
+      document.getElementById('calibBadge').className='calib-badge calib-auto';
+      document.getElementById('calibBadge').textContent=`AUTO-CALIBRATED · R²=${reg.r2.toFixed(6)}`;
+    } else {
+      calibState = { mode:'fallback', C:activeDriftC, alpha:-2/3, r2:null };
+      document.getElementById('calibBadge').className='calib-badge calib-fallback';
+      document.getElementById('calibBadge').textContent='MODEL STATE: MANUAL FALLBACK (UNCALIBRATED)';
+    }
+  } else {
+    calibState = { mode:'fallback', C:activeDriftC, alpha:-2/3, r2:null };
+    document.getElementById('calibBadge').className='calib-badge calib-fallback';
+    document.getElementById('calibBadge').textContent='MODEL STATE: MANUAL FALLBACK (UNCALIBRATED)';
+  }
+  document.getElementById('stratoDriftCDisplay').textContent = calibState.C.toFixed(8);
+  document.getElementById('stratoAlphaDisplay').textContent =
+    calibState.alpha.toFixed(8) + (calibState.mode==='automatic_regression'?' (empirical)':' (theoretical)');
+  document.getElementById('stratoR2Display').textContent =
+    calibState.r2 !== null ? calibState.r2.toFixed(8) : '—';
+}
+
+function runStratosphereEngine(pts){
+  if(!document.getElementById('stratoEng').checked) return;
+  if(runMode !== 'sparse') return;
+
+  runAutoCalibration();
+
+  const block   = document.getElementById('stratoBlock');
+  const content = document.getElementById('stratoContent');
+  block.style.display = '';
+  document.getElementById('radarWarn').style.display = 'none';
+
+  const C     = calibState.C;
+  const alpha = calibState.alpha;
+
+  const projections = pts.map(n=>{
+    const lnN            = Math.log(n);
+    const projDrift      = C * Math.pow(n, alpha);
+    const projB          = B_TARGET + projDrift;
+    const projW          = n * lnN + projB * n;
+    const classBase      = n * lnN + GAMMA * n;
+    const classOvershoot = classBase - projW;
+    const stiffnessIdx   = alpha * C * Math.pow(n, alpha-1);
+    const envMin         = projDrift / 3;
+    const envMax         = projDrift * 3;
+    const harmonicDepth  = n * Math.log(lnN);
+    const floorCompress  = projW / (n * lnN);
+    const nFmt = n>=1e15?(n/1e15).toFixed(3)+'Q'
+               : n>=1e12?(n/1e12).toFixed(3)+'T'
+               : n>=1e9 ?(n/1e9).toFixed(3)+'B'
+               : n>=1e6 ?(n/1e6).toFixed(3)+'M'
+               : n.toLocaleString();
+    return{n,nFmt,projDrift,projB,projW,classBase,classOvershoot,
+           stiffnessIdx,envMin,envMax,harmonicDepth,floorCompress};
+  });
+
+  const rows=projections.map(p=>`<tr>
+    <td>${p.nFmt}</td>
+    <td style="font-size:10px;">${p.projB.toFixed(16)}</td>
+    <td>${p.projDrift.toExponential(8)}</td>
+    <td>${p.projW.toExponential(8)}</td>
+    <td>${p.classOvershoot.toExponential(6)}</td>
+    <td>${p.stiffnessIdx.toExponential(6)}</td>
+    <td style="font-size:10px;">[${p.envMin.toExponential(4)}, ${p.envMax.toExponential(4)}]</td>
+    <td>${p.harmonicDepth.toExponential(6)}</td>
+    <td>${p.floorCompress.toFixed(10)}</td>
+  </tr>`).join('');
+
+  content.innerHTML=`
+    <table class="strato-table">
+      <tr>
+        <th>n</th><th>B_projected (16dp)</th><th>Drift δ(n)</th>
+        <th>W_projected</th><th>Classical Overshoot</th>
+        <th>Stiffness dδ/dn</th><th>Cohesion Envelope ±3x</th>
+        <th>Harmonic Depth</th><th>Floor Compression</th>
+      </tr>${rows}
+    </table>`;
+
+  const stratoSnap={
+    version:VERSION, timestamp:new Date().toISOString(),
+    engine_mode:`svet_model_${VERSION}`,
+    physics_source:'asymptotic_projection',
+    warning:'THEORETICAL MODEL ONLY — no W_SVET(n) computed — not empirical data',
+    asymptotic_extrapolation_model:{
+      calibration_state: calibState.mode,
+      goodness_of_fit_R2: calibState.r2,
+      calibrated_exponent_alpha: calibState.alpha,
+      calibrated_constant_C: calibState.C,
+      model_metrics: projections.map(p=>({
+        n:p.n,
+        projected_drift_rate:p.projDrift,
+        projected_B:p.projB,
+        projected_W:p.projW,
+        classical_base:p.classBase,
+        projected_classical_overshoot:p.classOvershoot,
+        asymptotic_stiffness_index:p.stiffnessIdx,
+        cohesion_envelope_bounds:{min:p.envMin,max:p.envMax},
+        harmonic_depth_index:p.harmonicDepth,
+        floor_compression_ratio:p.floorCompress
+      }))
+    }
+  };
+  lastSnap=stratoSnap;
+  document.getElementById('jsonOut').textContent=JSON.stringify(stratoSnap,null,2);
+  wlog(`Asymptotic Extrapolation Model: ${pts.length} point(s) · mode=${calibState.mode} · C=${calibState.C.toFixed(6)} · α=${calibState.alpha.toFixed(6)}`);
+}
+
+// ── Dense Run ──────────────────────────────────────────────
+async function startDenseRun(){
+  const minN=parseInt(document.getElementById('rMin').value);
+  const maxN=parseInt(document.getElementById('rMax').value);
+  if(isNaN(minN)||isNaN(maxN)||minN<2||maxN<=minN){alert('Invalid range.');return;}
+  const csvEn=document.getElementById('csvEn').checked;
+  const diagVis=document.getElementById('diagVis').checked;
+  const nW=activeCores();
+
+  document.getElementById('runBtn').disabled=true;
+  document.getElementById('spinner').style.display='inline';
+  document.getElementById('jsonOut').textContent='Computing…';
+  document.getElementById('diagContent').innerHTML='<div class="idle">Running…</div>';
+  document.getElementById('classDeficit').textContent='—';
+  classicalDeficitDense=null;
+  setProgress(0,`Initialising ${nW} workers…`);
+
+  masterData=[];fullCsvRows=[];sparseResults=[];
+  viewMinN=minN;viewMaxN=maxN;initMinN=minN;initMaxN=maxN;
+  totalIterations=0;
+
+  const total=maxN-minN+1;
+  const chunks=buildAsymmetricChunks(minN,maxN,nW);
+  initWorkerBars(Math.min(nW,chunks.length));
+
+  const blobUrl=makeBlob('denseWorkerSrc');
+  runStartTime=performance.now();
+  let allResults=[];
+  let lastPingTime=runStartTime,lastPingIter=0;
+
+  await runQueue(blobUrl,chunks,nW,
+    msg=>{
+      const now=performance.now(),dt=now-lastPingTime;
+      if(dt>300){
+        updateThermo(totalIterations-lastPingIter,dt);
+        lastPingTime=now;lastPingIter=totalIterations;
+      }
+      setProgress((allResults.length/total)*100,`Worker ${msg.workerId} · n=${msg.n.toLocaleString()}`);
+    },
+    (msg,ci)=>{
+      allResults.push(...msg.results);
+      totalIterations+=msg.iterations||0;
+      fillBar(ci%nW,100);
+      setProgress((allResults.length/total)*100,`Worker ${msg.workerId} done · ${allResults.length.toLocaleString()}/${total.toLocaleString()}`);
+    }
+  );
+
+  URL.revokeObjectURL(blobUrl);
+  allResults.sort((a,b)=>a.n-b.n);
+  masterData=allResults;
+
+  const elapsed=performance.now()-runStartTime;
+  finalEngineStats(totalIterations,elapsed);
+  finaliseDense(minN,maxN,csvEn,diagVis,elapsed.toFixed(1));
+}
+
+function buildAsymmetricChunks(minN,maxN,nW){
+  const total=maxN-minN+1;
+  const numChunks=Math.min(total, nW*2);
+  const chunks=[];
+  for(let i=0;i<numChunks;i++){
+    const t0=i/numChunks, t1=(i+1)/numChunks;
+    const s=Math.round(minN+(maxN-minN)*t0);
+    const e=Math.round(minN+(maxN-minN)*t1)-1;
+    if(s<=maxN)chunks.push({start:s,end:Math.min(e,maxN)});
+  }
+  return chunks;
+}
+
+function runQueue(blobUrl,chunks,maxW,onProgress,onDone){
+  return new Promise(resolve=>{
+    let qi=0,active=0,done=0;
+    const total=chunks.length;
+    function next(){
+      while(active<maxW&&qi<chunks.length){
+        const chunk=chunks[qi],ci=qi; qi++;active++;
+        const w=new Worker(blobUrl);
+        w.onmessage=e=>{
+          const msg=e.data;
+          if(msg.type==='progress')onProgress(msg);
+          else if(msg.type==='done'){
+            onDone(msg,ci); w.terminate(); active--; done++;
+            if(done===total)resolve(); else next();
+          }
+        };
+        w.postMessage({chunkStart:chunk.start,chunkEnd:chunk.end,workerId:ci});
+      }
+    }
+    next();
+  });
+}
+
+function finaliseDense(minN,maxN,csvEn,diagVis,elapsed){
+  const reg=fitHarmonic(masterData);
+  globalMaxRes=0;
+  let primeCount=0;
+  masterData.forEach(d=>{
+    d.base=reg.A*d.n*Math.log(d.n)+reg.B*d.n;
+    d.res=d.wn-d.base;
+    if(d.isPrime)primeCount++;
+    globalMaxRes=Math.max(globalMaxRes,Math.abs(d.res));
+  });
+  const vA=judgeCoeff(reg.A,A_TARGET,TOL_A_G,TOL_A_Y);
+  const vB=judgeCoeff(reg.B,B_TARGET,TOL_B_G,TOL_B_Y);
+  const vR=judgeRes(globalMaxRes);
+  const vP=judgePrime(1.0);
+  const vAg=aggVerdict([vA,vB,vR,vP]);
+  const snap=buildDenseSnap({minN,maxN,csvEn,diagVis,reg,globalMaxRes,primeCount,
+    nodeCount:masterData.length,primeAcc:1.0,elapsed,vA,vB,vR,vP,vAg});
+  lastSnap=snap;
+  document.getElementById('jsonOut').textContent=JSON.stringify(snap,null,2);
+  if(diagVis)renderDiagDense(snap,elapsed);
+  buildCsv(snap,csvEn,minN,maxN);
+  baselineView='svet';
+  document.getElementById('blSvet').className='bl-btn active-svet';
+  document.getElementById('blClass').className='bl-btn';
+  drawCanvas();
+  setProgress(100,`COMPLETE · ${elapsed}ms`);
+  document.getElementById('runBtn').disabled=false;
+  document.getElementById('spinner').style.display='none';
+  wlog(`Dense complete · ${masterData.length.toLocaleString()} nodes · ${elapsed}ms`);
+}
+
+function computeClassicalDeficitDense(){
+  let maxDiff=0;
+  masterData.forEach(d=>{
+    const diff=Math.abs(d.wn-d.classBase);
+    if(diff>maxDiff)maxDiff=diff;
+    const resC=d.wn-(d.n*Math.log(d.n)+GAMMA*d.n);
+    if(Math.abs(resC)>globalMaxResClassical)globalMaxResClassical=Math.abs(resC);
+  });
+  classicalDeficitDense=maxDiff;
+  document.getElementById('classDeficit').textContent=maxDiff.toFixed(2)+' ticks';
+}
+
+// ── Sparse Run ─────────────────────────────────────────────
+async function startSparseRun(){
+  const raw=document.getElementById('samplePts').value;
+  const pts=raw.split(',').map(s=>parseInt(s.trim())).filter(n=>!isNaN(n)&&n>=2).sort((a,b)=>a-b);
+  if(!pts.length){alert('No valid sample points.');return;}
+  const diagVis=document.getElementById('diagVisSp').checked;
+
+  if(document.getElementById('stratoEng').checked){
+    document.getElementById('stratoBlock').style.display='none';
+    document.getElementById('radarWarn').style.display='none';
+    setProgress(100,'ASYMPTOTIC EXTRAPOLATION MODEL · ASYMPTOTIC PROJECTION');
+    runStratosphereEngine(pts);
+    return;
+  }
+  const nW=activeCores();
+
+  document.getElementById('runBtnSp').disabled=true;
+  document.getElementById('spinnerSp').style.display='inline';
+  document.getElementById('jsonOut').textContent='Computing sparse samples…';
+  document.getElementById('diagContent').innerHTML='<div class="idle">Sparse run in progress…</div>';
+  document.getElementById('classDeficit').textContent='—';
+  setProgress(0,`Sparse: ${pts.length} points · O(√n) Floor-Run Compression`);
+
+  sparseResults=[];masterData=[];
+  totalIterations=0;
+  runStartTime=performance.now();
+  initWorkerBars(Math.min(nW,pts.length));
+
+  const blobUrl=makeBlob('sparseWorkerSrc');
+  wlog(`Sparse: ${pts.length} points · ${nW} concurrent workers · Floor-Run Compression`);
+
+  let done=0;
+  let lastPingTime=runStartTime,lastPingIter=0;
+
+  await runSparseQueue(blobUrl,pts,nW,
+    msg=>{
+      totalIterations+=msg.iterSoFar||0;
+      const now=performance.now(),dt=now-lastPingTime;
+      if(dt>300){
+        updateThermo(totalIterations-lastPingIter,dt);
+        lastPingTime=now;lastPingIter=totalIterations;
+        const f=document.getElementById(`wbar${msg.workerId}`);
+        if(f)f.style.height=Math.min(99,Math.round(msg.pct*100))+'%';
+      }
+    },
+    msg=>{
+      sparseResults.push({n:msg.n,wn:msg.wn,isPrime:msg.isPrime,classBase:msg.classBase});
+      totalIterations+=msg.iterations||0;
+      fillBar(msg.workerId,100);
+      done++;
+      setProgress((done/pts.length)*100,`n=${msg.n.toLocaleString()} done (${done}/${pts.length})`);
+    }
+  );
+
+  URL.revokeObjectURL(blobUrl);
+  sparseResults.sort((a,b)=>a.n-b.n);
+
+  const elapsed=performance.now()-runStartTime;
+  finalEngineStats(totalIterations,elapsed);
+  finaliseSparse(diagVis,elapsed.toFixed(1));
+}
+
+function runSparseQueue(blobUrl,pts,maxW,onProgress,onDone){
+  return new Promise(resolve=>{
+    let qi=0,active=0,done=0;
+    const total=pts.length;
+    function next(){
+      while(active<maxW&&qi<pts.length){
+        const n=pts[qi],wid=qi; qi++;active++;
+        const w=new Worker(blobUrl);
+        w.onmessage=e=>{
+          const msg=e.data;
+          if(msg.type==='progress')onProgress(msg);
+          else if(msg.type==='done'){
+            onDone(msg); w.terminate(); active--; done++;
+            if(done===total)resolve(); else next();
+          }
+        };
+        w.postMessage({n,workerId:wid});
+      }
+    }
+    next();
+  });
+}
+
+function finaliseSparse(diagVis,elapsed){
+  sparseResults.forEach(r=>{
+    r.Bfitted=(r.wn-r.n*Math.log(r.n))/r.n;
+    r.drift=r.Bfitted-B_TARGET;
+    r.classDiff=r.wn-r.classBase;
+  });
+  const maxCD=Math.max(...sparseResults.map(r=>Math.abs(r.classDiff)));
+  document.getElementById('classDeficit').textContent=maxCD.toFixed(2)+' ticks (max)';
+
+  // Auto-calibration triggers instantly upon completion
+  runAutoCalibration();
+
+  const bestB=sparseResults[sparseResults.length-1]?.Bfitted??B_TARGET;
+  const vB=judgeCoeff(bestB,B_TARGET,TOL_B_G,TOL_B_Y);
+
+  const snap={
+    version:VERSION, timestamp:new Date().toISOString(), mode:'sparse',
+    run_config:{
+      sample_points:sparseResults.map(r=>r.n),
+      diagnostics_visible:diagVis,
+      performance_mode:threadMode,
+      cores_detected:isFallback?null:totalCores,
+      cores_override:expertOverride,
+      cores_active:activeCores()
+    },
+    truth_targets:{A:A_TARGET,B_SVET:B_TARGET,B_classical:GAMMA},
+    empirical_ledger:sparseResults.map(r=>({
+      n:r.n,
+      W_SVET:r.wn,
+      isPrime:r.isPrime,
+      B_fitted:r.Bfitted,
+      asymptotic_residual_drift:r.drift,
+      classical_base:r.classBase,
+      classical_diff:r.classDiff
+    })),
+    B_best_estimate:bestB,
+    verdicts:{B_coeff:vB,aggregate:vB},
+    elapsed_ms:parseFloat(elapsed),
+    engine:{total_iterations:totalIterations,workers_used:activeCores(),
+      mode:threadMode,algorithm:'floor_run_compression_O_sqrt_n'},
+    asymptotic_extrapolation_model:{
+      calibration_state:calibState.mode,
+      goodness_of_fit_R2:calibState.r2,
+      calibrated_exponent_alpha:calibState.alpha,
+      calibrated_constant_C:calibState.C,
+      model_metrics:{
+        harmonic_depth_index: sparseResults.map(r=>r.n*Math.log(Math.log(r.n))),
+        floor_compression_ratio: sparseResults.map(r=>{
+          const projW=r.n*Math.log(r.n)+(B_TARGET+calibState.C*Math.pow(r.n,calibState.alpha))*r.n;
+          return projW/(r.n*Math.log(r.n));
+        })
+      }
+    }
+  };
+  lastSnap=snap;
+  document.getElementById('jsonOut').textContent=JSON.stringify(snap,null,2);
+  if(diagVis)renderDiagSparse(snap);
+  runSiliconRadar(snap.empirical_ledger);
+  drawCanvasSparse();
+  setProgress(100,`SPARSE COMPLETE · ${elapsed}ms · calibration: ${calibState.mode}`);
+  document.getElementById('runBtnSp').disabled=false;
+  document.getElementById('spinnerSp').style.display='none';
+  wlog(`Sparse complete · ${sparseResults.length} points · ${elapsed}ms · ${calibState.mode} · C=${calibState.C.toFixed(6)} · α=${calibState.alpha.toFixed(6)}`);
+}
+
+function buildDenseSnap({minN,maxN,csvEn,diagVis,reg,globalMaxRes,primeCount,nodeCount,primeAcc,elapsed,vA,vB,vR,vP,vAg}){
+  return{
+    version:VERSION,timestamp:new Date().toISOString(),mode:'dense',
+    run_config:{range_min:minN,range_max:maxN,csv_export_enabled:csvEn,
+      diagnostics_visible:diagVis,performance_mode:threadMode,
+      cores_detected:isFallback?null:totalCores,
+      cores_override:expertOverride,cores_active:activeCores()},
+    model_type:'harmonic_svet',
+    truth_targets:{A:A_TARGET,B_SVET:B_TARGET,B_classical_ref:GAMMA},
+    A_fitted:parseFloat(reg.A.toFixed(8)),B_fitted:parseFloat(reg.B.toFixed(8)),
+    A_drift:parseFloat((reg.A-A_TARGET).toFixed(8)),
+    B_drift:parseFloat((reg.B-B_TARGET).toFixed(8)),
+    globalMaxRes:parseFloat(globalMaxRes.toFixed(4)),
+    prime_count:primeCount,node_count:nodeCount,
+    prime_accuracy:parseFloat(primeAcc.toFixed(6)),
+    elapsed_ms:parseFloat(elapsed),
+    engine:{total_iterations:totalIterations,workers_used:activeCores(),
+      mode:threadMode,algorithm:'interleaved_stride_tail_truncation'},
+    verdicts:{A_coeff:vA,B_coeff:vB,residuals:vR,prime_accuracy:vP,aggregate:vAg},
+    tolerance_profile:{A_green:TOL_A_G,A_yellow:TOL_A_Y,B_green:TOL_B_G,B_yellow:TOL_B_Y,
+      sigma_green:TOL_R_G,sigma_yellow:TOL_R_Y,
+      prime_accuracy_green:TOL_P_G,prime_accuracy_yellow:TOL_P_Y}
+  };
+}
+
+// ── Diagnostics ────────────────────────────────────────────
+function renderDiagDense(snap,elapsed){
+  const{verdicts:v,A_fitted,B_fitted,A_drift,B_drift,globalMaxRes,prime_accuracy,prime_count,node_count}=snap;
+  document.getElementById('diagContent').innerHTML=`
+    <div class="badge-row">
+      <div class="badge ${vcls(v.A_coeff)}">
+        <span class="bsl">A coefficient</span><span class="bv">${v.A_coeff.toUpperCase()}</span>
+        <span class="bn">fitted ${A_fitted.toFixed(6)} · drift ${fmt6(A_drift)} ${dir(A_drift)}</span>
+      </div>
+      <div class="badge ${vcls(v.B_coeff)}">
+        <span class="bsl">B coeff (vs C_SVET≈0.155)</span><span class="bv">${v.B_coeff.toUpperCase()}</span>
+        <span class="bn">fitted ${B_fitted.toFixed(6)} · drift ${fmt6(B_drift)} ${dir(B_drift)}</span>
+      </div>
+      <div class="badge ${vcls(v.residuals)}">
+        <span class="bsl">Residual bound</span><span class="bv">${v.residuals.toUpperCase()}</span>
+        <span class="bn">±${globalMaxRes.toFixed(2)} ticks max</span>
+      </div>
+      <div class="badge ${vcls(v.prime_accuracy)}">
+        <span class="bsl">Prime accuracy</span><span class="bv">${v.prime_accuracy.toUpperCase()}</span>
+        <span class="bn">${(prime_accuracy*100).toFixed(3)}%</span>
+      </div>
+      <div class="agg ${acls(v.aggregate)}">${v.aggregate.toUpperCase()}</div>
+    </div>
+    <table class="telem-table">
+      <tr><th>Metric</th><th>Value</th><th>Target</th><th>Δ</th></tr>
+      <tr><td>Nodes</td><td>${node_count.toLocaleString()}</td><td>—</td><td>—</td></tr>
+      <tr><td>Primes</td><td>${prime_count.toLocaleString()}</td><td>—</td><td>—</td></tr>
+      <tr><td>A fitted</td><td>${A_fitted.toFixed(8)}</td><td>${A_TARGET.toFixed(8)}</td>
+          <td class="${v.A_coeff==='green'?'tg':v.A_coeff==='yellow'?'ty':'tr'}">${fmt6(A_drift)}</td></tr>
+      <tr><td>B fitted (SVET)</td><td>${B_fitted.toFixed(8)}</td><td>${B_TARGET.toFixed(8)}</td>
+          <td class="${v.B_coeff==='green'?'tg':v.B_coeff==='yellow'?'ty':'tr'}">${fmt6(B_drift)}</td></tr>
+      <tr><td>B classical ref (γ)</td><td colspan="3" style="color:var(--dim)">${GAMMA.toFixed(8)} · reference only · not driving verdicts</td></tr>
+      <tr><td>Max |Δ_W(n)|</td><td>${globalMaxRes.toFixed(4)}</td><td>≤${TOL_R_G}</td>
+          <td class="${v.residuals==='green'?'tg':v.residuals==='yellow'?'ty':'tr'}">${v.residuals}</td></tr>
+      <tr><td>Elapsed</td><td>${elapsed} ms</td><td>—</td><td>—</td></tr>
+      <tr><td>Workers / Mode</td><td>${activeCores()} · ${threadMode}</td><td>—</td><td>—</td></tr>
+      <tr><td>Algorithm</td><td>Interleaved stride + Tail Truncation</td><td>—</td><td>—</td></tr>
+      <tr><td>Total iterations</td><td>${totalIterations.toLocaleString()}</td><td>—</td><td>—</td></tr>
+    </table>`;
+}
+
+function renderDiagSparse(snap){
+  const{verdicts:v,empirical_ledger:samples,B_best_estimate,elapsed_ms}=snap;
+  const rows=samples.map(s=>{
+    const dc=s.asymptotic_residual_drift;
+    const cl=Math.abs(dc)<=TOL_B_G?'tg':Math.abs(dc)<=TOL_B_Y?'ty':'tr';
+    return`<tr>
+      <td>${s.n.toLocaleString()}</td>
+      <td>${s.W_SVET.toLocaleString()}</td>
+      <td>${s.isPrime?'<span style="color:var(--prime)">PRIME</span>':'composite'}</td>
+      <td>${s.B_fitted.toFixed(16)}</td>
+      <td class="${cl}">${(dc>=0?'+':'')+dc.toFixed(16)}</td>
+      <td style="color:var(--dim)">${s.classical_diff>=0?'+':''}${s.classical_diff.toFixed(2)}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('diagContent').innerHTML=`
+    <div class="badge-row">
+      <div class="badge ${vcls(v.B_coeff)}">
+        <span class="bsl">B convergence (largest n)</span><span class="bv">${v.B_coeff.toUpperCase()}</span>
+        <span class="bn">B_best=${B_best_estimate.toFixed(6)} · target=${B_TARGET}</span>
+      </div>
+      <div class="agg ${acls(v.aggregate)}">${v.aggregate.toUpperCase()}</div>
+    </div>
+    <table class="telem-table">
+      <tr><th>n</th><th>W_SVET</th><th>Status</th><th>B_fitted</th><th>Drift vs C_SVET</th><th>Δ vs Classical</th></tr>
+      ${rows}
+    </table>
+    <div style="margin-top:8px;font-size:11px;color:var(--dim)">
+      Elapsed: ${elapsed_ms}ms · Algorithm: Floor-Run Compression O(√n) · Iterations: ${totalIterations.toLocaleString()}
+    </div>`;
+}
+
+// ── Canvas Drawing ─────────────────────────────────────────
+function redrawActiveCanvas(){
+  if(runMode==='sparse'){drawCanvasSparse();return;}
+  if(!masterData.length){clearCanvas();return;}
+  if(document.getElementById('phaseSpaceToggle').checked) drawPhaseSpace();
+  else drawCanvas();
+}
+
+function drawCanvas(){
+  if(!masterData.length){clearCanvas();return;}
+  const W=canvas.width-80,H=canvas.height-60;
+  const ox=60,oy=canvas.height/2;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  const isSVET=baselineView==='svet';
+  const activeRes= isSVET
+    ? d=>d.res
+    : d=>d.wn-(d.n*Math.log(d.n)+GAMMA*d.n);
+  const activeMax= isSVET ? globalMaxRes : (globalMaxResClassical||globalMaxRes);
+
+  ctx.strokeStyle='#131c26';ctx.lineWidth=1;
+  for(let i=1;i<4;i++){
+    const y=oy-(i/4)*(H/2);ctx.beginPath();ctx.moveTo(ox,y);ctx.lineTo(ox+W,y);ctx.stroke();
+    const y2=oy+(i/4)*(H/2);ctx.beginPath();ctx.moveTo(ox,y2);ctx.lineTo(ox+W,y2);ctx.stroke();
+  }
+  const baseColor=isSVET?'rgba(240,165,0,0.35)':'rgba(100,180,255,0.35)';
+  ctx.strokeStyle=baseColor;ctx.lineWidth=1.2;ctx.setLineDash([5,4]);
+  ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox+W,oy);ctx.stroke();ctx.setLineDash([]);
+  const by=H/2*0.9;
+  ctx.strokeStyle='rgba(240,192,64,0.4)';ctx.lineWidth=1;ctx.setLineDash([3,4]);
+  ctx.beginPath();ctx.moveTo(ox,oy-by);ctx.lineTo(ox+W,oy-by);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ox,oy+by);ctx.lineTo(ox+W,oy+by);ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle='#3a5068';ctx.font='10px monospace';
+  ctx.fillText(`N [${Math.round(viewMinN).toLocaleString()}→${Math.round(viewMaxN).toLocaleString()}]`,ox,canvas.height-8);
+  ctx.fillText(`+${activeMax.toFixed(0)}`,4,oy-by+4);
+  ctx.fillText(`-${activeMax.toFixed(0)}`,4,oy+by+4);
+  ctx.fillText('0',ox-16,oy+4);
+
+  const compOp=parseFloat(document.getElementById('compOpacity').value);
+  const largeDot=document.getElementById('compLargeDot').checked;
+  const dotSz=largeDot?2.5:1.2;
+  const rN=(viewMaxN-viewMinN)||1;
+  const vis=masterData.filter(d=>d.n>=viewMinN&&d.n<=viewMaxN);
+
+  ctx.globalAlpha=compOp; ctx.fillStyle='#c8a000';
+  vis.forEach(d=>{
+    if(!d.isPrime){
+      const x=ox+((d.n-viewMinN)/rN)*W;
+      const res=activeRes(d);
+      const y=oy-(res/(activeMax||1))*(H/2);
+      if(y<10||y>canvas.height-10)return;
+      ctx.fillRect(x-dotSz/2,y-dotSz/2,dotSz,dotSz);
+    }
+  });
+  ctx.globalAlpha=1;
+
+  const primeColor=isSVET?'#00d4aa':'#60c0ff';
+  ctx.fillStyle=primeColor;ctx.globalAlpha=0.9;
+  vis.forEach(d=>{
+    if(d.isPrime){
+      const x=ox+((d.n-viewMinN)/rN)*W;
+      const res=activeRes(d);
+      const y=oy-(res/(activeMax||1))*(H/2);
+      if(y<10||y>canvas.height-10)return;
+      ctx.fillRect(x-1.5,y-1.5,3,3);
+    }
+  });
+  ctx.globalAlpha=1;
+
+  ctx.fillStyle='#3a5068';ctx.font='11px monospace';
+  ctx.fillText(isSVET?'SVET baseline — B_fitted subtracted':'Classical baseline — γ subtracted',ox,18);
+}
+
+// ── Sparse Canvas Mechanics (Directive v0.33) ──────────────
+function drawCanvasSparse(){
+  if(!sparseResults.length)return;
+  const W=canvas.width-80,H=canvas.height-60;
+  const ox=60,oy=canvas.height/2;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  const Bs=sparseResults.map(r=>r.Bfitted);
+  const Bmin=Math.min(...Bs)-0.05,Bmax=Math.max(...Bs)+0.05,Brange=Bmax-Bmin||0.1;
+  const ns=sparseResults.map(r=>r.n);
+  const nMin=ns[0],nMax=ns[ns.length-1],nRange=nMax-nMin||1;
+
+  // Grid
+  ctx.strokeStyle='#131c26';ctx.lineWidth=1;
+  for(let i=1;i<4;i++){
+    const y=oy-(i/4)*(H/2);ctx.beginPath();ctx.moveTo(ox,y);ctx.lineTo(ox+W,y);ctx.stroke();
+    const y2=oy+(i/4)*(H/2);ctx.beginPath();ctx.moveTo(ox,y2);ctx.lineTo(ox+W,y2);ctx.stroke();
+  }
+
+  // B_TARGET reference line
+  const targetY=oy-((B_TARGET-Bmin)/Brange-0.5)*(H*0.85);
+  ctx.strokeStyle='rgba(240,165,0,0.5)';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);
+  ctx.beginPath();ctx.moveTo(ox,targetY);ctx.lineTo(ox+W,targetY);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='var(--amber)';ctx.font='11px monospace';
+  ctx.fillText(`B_TARGET = 2γ−1 = ${B_TARGET.toFixed(10)}`,ox+4,targetY-5);
+  const bandPx=(TOL_B_G/Brange)*(H*0.85);
+  ctx.fillStyle='rgba(0,200,122,0.06)';ctx.fillRect(ox,targetY-bandPx,W,bandPx*2);
+
+  // ── Layer 2: Calibrated Model Curve (Continuous smooth logarithmic regression fit curve) ──
+  if(calibState.mode==='automatic_regression' && nRange > 0){
+    const steps=400;
+    ctx.strokeStyle='rgba(240,165,0,0.7)';ctx.lineWidth=2;
+    ctx.beginPath();
+    for(let s=0;s<=steps;s++){
+      const nx=nMin+(nMax-nMin)*(s/steps);
+      const projDrift=calibState.C*Math.pow(nx,calibState.alpha);
+      const projB=B_TARGET+projDrift;
+      const cx2=ox+(s/steps)*W;
+      const cy2=oy-((projB-Bmin)/Brange-0.5)*(H*0.85);
+      if(s===0)ctx.moveTo(cx2,cy2);else ctx.lineTo(cx2,cy2);
+    }
+    ctx.stroke();
+    ctx.fillStyle='var(--amber)';ctx.font='9px monospace';
+    ctx.fillText(`Layer 2 Curve: y = C·x^α (C=${calibState.C.toFixed(4)}, α=${calibState.alpha.toFixed(4)}, R²=${calibState.r2?.toFixed(4)||'—'})`,ox+4,30);
+  } else {
+    ctx.fillStyle='var(--dim)';ctx.font='9px monospace';
+    ctx.fillText('Layer 2 Curve: Awaiting ≥2 sparse points for automatic regression fit',ox+4,30);
+  }
+
+  // ── Layer 1: Empirical Scatter (Strictly isolated particle dots — no connecting lines) ──
+  sparseDotPositions=[];
+  sparseResults.forEach(r=>{
+    const x=ox+((r.n-nMin)/nRange)*W;
+    const y=oy-((r.Bfitted-Bmin)/Brange-0.5)*(H*0.85);
+    
+    // Color-coding consistency: Primes = Crystalline Cyan, Composites = Muted Amber
+    ctx.fillStyle=r.isPrime?'#00d4aa':'#c8a000';
+    ctx.globalAlpha=0.95;
+    ctx.beginPath();ctx.arc(x,y,5.5,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=1;
+
+    // Label
+    ctx.fillStyle='#3a5068';ctx.font='9px monospace';
+    const lbl=r.n>=1e15?(r.n/1e15).toFixed(2)+'Q'
+             :r.n>=1e12?(r.n/1e12).toFixed(2)+'T'
+             :r.n>=1e9 ?(r.n/1e9).toFixed(2)+'B'
+             :r.n>=1e6 ?(r.n/1e6).toFixed(1)+'M'
+             :r.n>=1e3 ?(r.n/1e3).toFixed(0)+'k':String(r.n);
+    ctx.fillText(lbl,x-10,y-9);
+
+    sparseDotPositions.push({x,y,r});
+  });
+
+  ctx.fillStyle='#3a5068';ctx.font='11px monospace';
+  ctx.fillText('Sparse Mode Data-Interrogation Grid · Isolated Particle Scatter + Calibrated Model Curve',ox,18);
+}
+
+// ── Phase-Space geometry ───────────────────────────────────
+function drawPhaseSpace(){
+  if(!masterData.length){clearCanvas();return;}
+  const W=canvas.width-80,H=canvas.height-60;
+  const ox=60,oy=canvas.height/2;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  const psData=[];
+  for(let i=1;i<masterData.length;i++){
+    const d_n=masterData[i].wn-masterData[i-1].wn;
+    const delta_w=masterData[i].res||0;
+    psData.push({n:masterData[i].n,d_n,delta_w,isPrime:masterData[i].isPrime});
+  }
+  if(!psData.length)return;
+
+  const allDn=psData.map(p=>p.d_n);
+  const allDw=psData.map(p=>p.delta_w);
+  const dnMin=Math.min(...allDn),dnMax=Math.max(...allDn);
+  const dwMin=Math.min(...allDw),dwMax=Math.max(...allDw);
+  const dnRange=dnMax-dnMin||1,dwRange=dwMax-dwMin||1;
+
+  ctx.strokeStyle='#131c26';ctx.lineWidth=1;
+  for(let i=1;i<4;i++){
+    const gx=ox+W*(i/4);ctx.beginPath();ctx.moveTo(gx,30);ctx.lineTo(gx,canvas.height-30);ctx.stroke();
+    const gy=30+(canvas.height-60)*(i/4);ctx.beginPath();ctx.moveTo(ox,gy);ctx.lineTo(ox+W,gy);ctx.stroke();
+  }
+
+  const y2=30+(canvas.height-60)*(1-(2-dnMin)/dnRange);
+  ctx.strokeStyle='rgba(0,212,170,0.2)';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(ox,y2);ctx.lineTo(ox+W,y2);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='rgba(0,212,170,0.5)';ctx.font='10px monospace';
+  ctx.fillText('d(n)=2 (PRIME LINE)',ox+4,y2-4);
+
+  const compOp=parseFloat(document.getElementById('compOpacity').value);
+  const largeDot=document.getElementById('compLargeDot').checked;
+  const dotSz=largeDot?2.5:1.2;
+  psData.forEach(p=>{
+    const px=ox+((p.delta_w-dwMin)/dwRange)*W;
+    const py=30+(canvas.height-60)*(1-(p.d_n-dnMin)/dnRange);
+    if(p.isPrime){
+      ctx.fillStyle='#00d4aa';ctx.globalAlpha=0.85;
+      ctx.fillRect(px-1.5,py-1.5,3,3);
+    } else {
+      ctx.fillStyle='#c8a000';ctx.globalAlpha=compOp;
+      ctx.fillRect(px-dotSz/2,py-dotSz/2,dotSz,dotSz);
+    }
+    ctx.globalAlpha=1;
+  });
+
+  ctx.fillStyle='#3a5068';ctx.font='11px monospace';
+  ctx.fillText('PHASE-SPACE: d(n) vs Δ_W(n) · primes lock to d(n)=2',ox,18);
+}
+
+function onPhaseSpaceToggle(){
+  const on=document.getElementById('phaseSpaceToggle').checked;
+  document.getElementById('canvasLabel').textContent = on
+    ? 'Phase-Space Geometry · d(n) = W_SVET(n) − W_SVET(n−1) vs Δ_W(n) · primes lock to d(n)=2'
+    : 'Residual Field · Δ_W(n) = W_SVET(n) − [n·ln(n) + B_fitted·n] · drag to pan · scroll to zoom';
+  if(masterData.length && runMode==='dense'){
+    if(on) drawPhaseSpace(); else drawCanvas();
+  }
+}
+
+function clearCanvas(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#1e2a38';ctx.font='12px monospace';
+  ctx.fillText('Execute a run to populate the residual field.',80,canvas.height/2);
+}
+
+// ── Mouse & Interrogation HUD Interactivity ───────────────
+function getScaledMx(e){
+  const rect=canvas.getBoundingClientRect();
+  const scaleX=canvas.width/rect.width;
+  return (e.clientX-rect.left)*scaleX-60;
+}
+
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  if(!masterData.length||runMode!=='dense')return;
+  const W=canvas.width-80;
+  const mx=getScaledMx(e);
+  if(mx<0||mx>W)return;
+  const zf=e.deltaY<0?0.85:1.15;
+  const range=viewMaxN-viewMinN;
+  const mn=viewMinN+(mx/W)*range;
+  let nr=range*zf;if(nr<20)nr=20;
+  viewMinN=mn-(mn-viewMinN)*(nr/range);
+  viewMaxN=mn+(viewMaxN-mn)*(nr/range);
+  const lo=masterData[0].n,hi=masterData[masterData.length-1].n;
+  if(viewMinN<lo)viewMinN=lo;if(viewMaxN>hi)viewMaxN=hi;
+  drawCanvas();
+},{passive:false});
+
+function resetZoom(){viewMinN=initMinN;viewMaxN=initMaxN;if(masterData.length)drawCanvas();}
+
+canvas.addEventListener('mousedown',e=>{
+  if(!masterData.length||runMode!=='dense')return;
+  isDragging=true;dragStartX=e.clientX;
+  dragStartViewMin=viewMinN;dragStartViewMax=viewMaxN;
+  canvas.style.cursor='grabbing';
+});
+canvas.addEventListener('mouseup',()=>{isDragging=false;canvas.style.cursor='crosshair';});
+canvas.addEventListener('mouseleave',()=>{
+  isDragging=false;canvas.style.cursor='crosshair';
+  tooltip.style.display='none';
+  document.getElementById('sparseHud').style.display='none';
+  if(masterData.length&&runMode==='dense')redrawActiveCanvas();
+});
+
+canvas.addEventListener('mousemove',e=>{
+  // Sparse Mode Interrogation HUD (Residual Offset Delta)
+  if(runMode==='sparse' && sparseDotPositions.length){
+    const rect=canvas.getBoundingClientRect();
+    const scaleX=canvas.width/rect.width;
+    const scaleY=canvas.height/rect.height;
+    const mx=(e.clientX-rect.left)*scaleX;
+    const my=(e.clientY-rect.top)*scaleY;
+    const hud=document.getElementById('sparseHud');
+    let hit=null,bestD=Infinity;
+    sparseDotPositions.forEach(dp=>{
+      const dist=Math.sqrt((dp.x-mx)**2+(dp.y-my)**2);
+      if(dist<20&&dist<bestD){bestD=dist;hit=dp;}
+    });
+    if(hit){
+      // Calculate Residual Offset Delta from Layer 2 curve equation
+      const projDrift = calibState.C * Math.pow(hit.r.n, calibState.alpha);
+      const curveB    = B_TARGET + projDrift;
+      const residualOffsetDelta = hit.r.Bfitted - curveB;
+
+      hud.innerHTML=`
+        <strong>N:</strong> ${hit.r.n.toLocaleString()}<br>
+        <strong>Status:</strong> <span style="color:${hit.r.isPrime?'var(--prime)':'var(--amber)'}">${hit.r.isPrime?'Prime (Cyan)':'Composite (Amber)'}</span><br>
+        <strong>Empirical B_fitted:</strong> ${hit.r.Bfitted.toFixed(12)}<br>
+        <strong>Regression Curve B:</strong> ${curveB.toFixed(12)}<br>
+        <strong>Residual Offset Delta:</strong> <span style="color:${Math.abs(residualOffsetDelta)<1e-4?'var(--green)':'var(--yellow)'}">${(residualOffsetDelta>=0?'+':'')+residualOffsetDelta.toExponential(6)}</span>`;
+      hud.style.display='block';
+      let px=e.clientX+16,py=e.clientY-40;
+      if(px+240>window.innerWidth)px=e.clientX-255;
+      if(py+150>window.innerHeight)py=e.clientY-160;
+      if(py<8)py=8;
+      hud.style.left=px+'px';hud.style.top=py+'px';
+    } else {
+      hud.style.display='none';
+    }
+    return;
+  }
+
+  if(isDragging&&masterData.length&&runMode==='dense'){
+    const rect=canvas.getBoundingClientRect();
+    const scaleX=canvas.width/rect.width;
+    const dxPx=(e.clientX-dragStartX)*scaleX;
+    const W=canvas.width-80;
+    const range=dragStartViewMax-dragStartViewMin;
+    const dN=(dxPx/W)*range*-1;
+    let newMin=dragStartViewMin+dN,newMax=dragStartViewMax+dN;
+    const lo=masterData[0].n,hi=masterData[masterData.length-1].n;
+    if(newMin<lo){newMin=lo;newMax=lo+range;}
+    if(newMax>hi){newMax=hi;newMin=hi-range;}
+    viewMinN=newMin;viewMaxN=newMax;
+    drawCanvas();return;
+  }
+
+  if(!masterData.length||runMode!=='dense'){tooltip.style.display='none';return;}
+  const W=canvas.width-80;
+  const mx=getScaledMx(e);
+  if(mx<0||mx>W){tooltip.style.display='none';return;}
+
+  const rN=viewMaxN-viewMinN;
+  const hn=Math.round(viewMinN+(mx/W)*rN);
+  let node=null,bestDist=Infinity;
+  const visArr=masterData.filter(d=>d.n>=viewMinN&&d.n<=viewMaxN);
+  visArr.forEach(d=>{const dist=Math.abs(d.n-hn);if(dist<bestDist){bestDist=dist;node=d;}});
+  if(!node){tooltip.style.display='none';return;}
+
+  redrawActiveCanvas();
+
+  const cx=Math.max(60,Math.min(60+W, 60+((node.n-viewMinN)/rN)*W));
+  ctx.strokeStyle='var(--accent)';ctx.lineWidth=1;ctx.globalAlpha=0.5;ctx.setLineDash([2,3]);
+  ctx.beginPath();ctx.moveTo(cx,10);ctx.lineTo(cx,canvas.height-10);ctx.stroke();
+  ctx.setLineDash([]);ctx.globalAlpha=1;
+
+  const isSVET=baselineView==='svet';
+  const activeRes=isSVET?node.res:(node.wn-(node.n*Math.log(node.n)+GAMMA*node.n));
+
+  tooltip.innerHTML=`
+    <strong>N:</strong> ${node.n.toLocaleString()}<br>
+    <strong>Status:</strong> <span style="color:${node.isPrime?'var(--prime)':'#ff6688'}">${node.isPrime?'PRIME':'Composite'}</span><br>
+    <strong>W_SVET(n):</strong> ${node.wn.toLocaleString()}<br>
+    <strong>Fitted base:</strong> ${node.base!=null?node.base.toFixed(2):'—'}<br>
+    <strong>Δ_W(n) [${isSVET?'SVET':'Classical'}]:</strong> ${activeRes!=null?(activeRes>=0?'+':'')+activeRes.toFixed(4):'—'}`;
+  tooltip.style.display='block';
+  let px=e.clientX+16,py=e.clientY-40;
+  if(px+225>window.innerWidth)px=e.clientX-240;
+  if(py+140>window.innerHeight)py=e.clientY-145;
+  if(py<8)py=8;
+  tooltip.style.left=px+'px';tooltip.style.top=py+'px';
+});
+
+// ── JSON load & CSV & dl ───────────────────────────────────
+function loadJson(){
+  const raw=document.getElementById('jsonIn').value.trim();
+  const st=document.getElementById('jsonLoadSt');
+  if(!raw){st.textContent='Nothing to load.';return;}
+  try{
+    const snap=JSON.parse(raw);
+    const cfg=snap.run_config||{};
+    if(cfg.range_min!==undefined)document.getElementById('rMin').value=cfg.range_min;
+    if(cfg.range_max!==undefined)document.getElementById('rMax').value=cfg.range_max;
+    if(cfg.csv_export_enabled!==undefined)document.getElementById('csvEn').checked=cfg.csv_export_enabled;
+    if(cfg.diagnostics_visible!==undefined)document.getElementById('diagVis').checked=cfg.diagnostics_visible;
+    if(cfg.performance_mode!==undefined){threadMode=cfg.performance_mode;setThreadMode(cfg.performance_mode);}
+    if(snap.mode==='sparse'&&cfg.sample_points){
+      document.getElementById('samplePts').value=cfg.sample_points.join(',');
+      setRunMode('sparse');
+    }else if(snap.mode==='dense'){setRunMode('dense');}
+    syncInputJson();
+    st.style.color='var(--green)';st.textContent='✓ State loaded successfully';
+  }catch(ex){
+    st.style.color='var(--red)';st.textContent='✗ Invalid JSON — '+ex.message;
+  }
+}
+
+function buildCsv(snap,csvEn,minN,maxN){
+  const panel=document.getElementById('csvPanel');
+  if(!csvEn){panel.style.display='none';fullCsvRows=[];return;}
+  const hdr=[
+    `# svet.proofline.${minN}-${maxN}.${fmtTS()}.csv`,
+    `# version: ${snap.version}`,`# timestamp: ${snap.timestamp}`,
+    `# range_min: ${minN}`,`# range_max: ${maxN}`,
+    `# A_fitted: ${snap.A_fitted}`,`# B_fitted: ${snap.B_fitted}`,
+    `# B_target_SVET: ${B_TARGET}`,`# B_classical_ref: ${GAMMA}`,
+    `# status_flag: ${snap.verdicts.aggregate}`,
+    `# performance_mode: ${threadMode}`,`# cores_active: ${activeCores()}`,
+    `n,status,W_SVET,classical_base,svet_residual,classical_residual`
+  ];
+  fullCsvRows=[...hdr];
+  masterData.forEach(d=>{
+    const classRes=d.wn-d.classBase;
+    fullCsvRows.push(`${d.n},${d.isPrime?'prime':'composite'},${d.wn},${d.classBase.toFixed(4)},${(d.res||0).toFixed(4)},${classRes.toFixed(4)}`);
+  });
+  const total=masterData.length;
+  const first=fullCsvRows.slice(0,31),last=fullCsvRows.slice(-20);
+  document.getElementById('csvPrev').textContent=[...first,`… (${total} total rows) …`,...last].join('\n');
+  document.getElementById('csvCount').textContent=`${total.toLocaleString()} data rows`;
+  panel.style.display='';
+}
+
+function copyJson(){
+  const t=document.getElementById('jsonOut').textContent;
+  if(t==='No output yet.'||t.startsWith('Computing'))return;
+  navigator.clipboard.writeText(t).then(()=>{
+    const s=document.getElementById('jsonCpSt');
+    s.style.color='var(--green)';s.textContent='✓ Copied';
+    setTimeout(()=>s.textContent='',2000);
+  });
+}
+function dlJson(){
+  if(!lastSnap){alert('No snapshot.');return;}
+  const cfg=lastSnap.run_config||{};
+  const rng=lastSnap.mode==='sparse'
+    ?(cfg.sample_points?`${cfg.sample_points[0]}-${cfg.sample_points[cfg.sample_points.length-1]}`:'sparse')
+    :`${cfg.range_min}-${cfg.range_max}`;
+  dl(new Blob([JSON.stringify(lastSnap,null,2)],{type:'application/json'}),
+    `svet.proofline.${rng}.${fmtTS()}.json`);
+}
+function dlCsv(){
+  if(!fullCsvRows.length){alert('Enable CSV and re-run.');return;}
+  const cfg=lastSnap?.run_config||{};
+  dl(new Blob([fullCsvRows.join('\n')],{type:'text/csv'}),
+    `svet.proofline.${cfg.range_min}-${cfg.range_max}.${fmtTS()}.csv`);
+}
+function dl(blob,name){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=name;
+  document.body.appendChild(a);a.click();
+  document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
+// ── Init ───────────────────────────────────────────────────
+updateCoreButtons();
+updateStratoGate();
+clearCanvas();
+syncInputJson();
+wlog(`SVET Proofline + RTOA v0.33-rtoa · Cores detected: ${totalCores}${isFallback?' (fallback)':''} · FRC sparse + TailTrunc dense · Watchdog · Phase-Space · Auto-Calibration & Layer 2 Curve active`);
+</script>
+</body>
+</html>

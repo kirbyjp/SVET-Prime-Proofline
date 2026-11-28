@@ -619,6 +619,7 @@ function setRunMode(m) {
   document.getElementById('sparseControls').style.display = m==='sparse' ? '' : 'none';
   document.getElementById('tabDense').className  = 'mtab'+(m==='dense'?' active':'');
   document.getElementById('tabSparse').className = 'mtab'+(m==='sparse'?' active':'');
+  updateStratoGate();
   syncInputJson();
 }
 
@@ -817,41 +818,96 @@ function runStratosphereEngine(pts){
   if(!document.getElementById('stratosphereEng').checked) return;
   if(runMode !== 'sparse') return;
 
-  const block = document.getElementById('stratoBlock');
+  const block   = document.getElementById('stratoBlock');
   const content = document.getElementById('stratoContent');
   document.getElementById('stratoDriftCDisplay').textContent = activeDriftC.toFixed(6);
   block.style.display = '';
+  document.getElementById('radarWarn').style.display = 'none';
 
-  const rows = pts.map(n=>{
-    const projDrift   = activeDriftC / Math.pow(n, 2/3);
-    const projB       = B_TARGET + projDrift;
-    const projW       = n * Math.log(n) + projB * n;
-    const classBase   = n * Math.log(n) + GAMMA * n;
-    const classDeficit= projW - classBase;
-    const nFmt = n >= 1e12 ? (n/1e12).toFixed(3)+'T'
-               : n >= 1e9  ? (n/1e9).toFixed(3)+'B'
-               : n >= 1e6  ? (n/1e6).toFixed(3)+'M'
+  const projections = pts.map(n=>{
+    const lnN               = Math.log(n);
+    const projDrift         = activeDriftC / Math.pow(n, 2/3);
+    const projB             = B_TARGET + projDrift;
+    const projW             = n * lnN + projB * n;
+    const classBase         = n * lnN + GAMMA * n;
+    const classOvershoot    = classBase - projW;          // how much classical overshoots
+    // Asymptotic stiffness index: dδ/dn = -2/3 * DRIFT_C / n^(5/3)
+    const stiffnessIdx      = -2/3 * activeDriftC / Math.pow(n, 5/3);
+    // Cohesion envelope: ±3x around projected drift
+    const envMin            = projDrift / 3;
+    const envMax            = projDrift * 3;
+    // Harmonic depth index: n * ln(ln(n)) — secondary log scale governing prime gaps
+    const harmonicDepth     = n * Math.log(lnN);
+    // Floor compression ratio: W_projected / (n * ln(n))
+    const floorCompression  = projW / (n * lnN);
+
+    const nFmt = n >= 1e15?(n/1e15).toFixed(3)+'Q'
+               : n >= 1e12?(n/1e12).toFixed(3)+'T'
+               : n >= 1e9 ?(n/1e9).toFixed(3)+'B'
+               : n >= 1e6 ?(n/1e6).toFixed(3)+'M'
                : n.toLocaleString();
-    return `<tr>
-      <td>${nFmt}</td>
-      <td>${projB.toFixed(10)}</td>
-      <td>${projDrift.toExponential(6)}</td>
-      <td>${projW.toExponential(8)}</td>
-      <td>${classDeficit.toExponential(6)}</td>
-    </tr>`;
-  }).join('');
+    return { n, nFmt, projDrift, projB, projW, classBase, classOvershoot,
+             stiffnessIdx, envMin, envMax, harmonicDepth, floorCompression };
+  });
+
+  // ── Render isolated display block ──
+  const rows = projections.map(p=>`<tr>
+    <td>${p.nFmt}</td>
+    <td style="font-size:10px;">${p.projB.toFixed(16)}</td>
+    <td>${p.projDrift.toExponential(8)}</td>
+    <td>${p.projW.toExponential(8)}</td>
+    <td>${p.classOvershoot.toExponential(6)}</td>
+    <td>${p.stiffnessIdx.toExponential(6)}</td>
+    <td style="font-size:10px;">[${p.envMin.toExponential(4)}, ${p.envMax.toExponential(4)}]</td>
+    <td>${p.harmonicDepth.toExponential(6)}</td>
+    <td>${p.floorCompression.toFixed(10)}</td>
+  </tr>`).join('');
 
   content.innerHTML = `
     <table class="strato-table">
       <tr>
-        <th>n (target)</th>
-        <th>B_projected</th>
-        <th>Drift (DRIFT_C/n^⅔)</th>
+        <th>n</th>
+        <th>B_projected (16dp)</th>
+        <th>Drift δ(n)</th>
         <th>W_projected</th>
-        <th>Δ vs Classical</th>
+        <th>Classical Overshoot</th>
+        <th>Stiffness Index dδ/dn</th>
+        <th>Cohesion Envelope ±3x</th>
+        <th>Harmonic Depth</th>
+        <th>Floor Compression</th>
       </tr>
       ${rows}
     </table>`;
+
+  // ── Wire JSON output panel with forensic markers ──
+  const stratoSnap = {
+    version: VERSION,
+    timestamp: new Date().toISOString(),
+    engine_mode: `svet_model_${VERSION}`,
+    physics_source: 'asymptotic_projection',
+    warning: 'THEORETICAL MODEL ONLY — no W_SVET(n) computed — not empirical data',
+    model_parameters: {
+      B_TARGET: B_TARGET,
+      DRIFT_C: activeDriftC,
+      formula: 'projected_B = B_TARGET + DRIFT_C / n^(2/3)',
+      drift_C_provenance: 'empirical low-altitude fit (10M–1B range) — subject to revision'
+    },
+    projections: projections.map(p=>({
+      n: p.n,
+      projected_drift_rate: p.projDrift,        // raw float — full 64-bit precision
+      projected_B: p.projB,                     // raw float — full 64-bit precision
+      projected_W: p.projW,
+      classical_base: p.classBase,
+      projected_classical_overshoot: p.classOvershoot,
+      asymptotic_stiffness_index: p.stiffnessIdx,
+      cohesion_envelope_bounds: { min: p.envMin, max: p.envMax },
+      harmonic_depth_index: p.harmonicDepth,
+      floor_compression_ratio: p.floorCompression
+    }))
+  };
+  lastSnap = stratoSnap;
+  document.getElementById('jsonOut').textContent = JSON.stringify(stratoSnap, null, 2);
+  wlog(`Stratosphere Engine: ${pts.length} projection(s) complete · DRIFT_C=${activeDriftC} · JSON wired`);
 }
 
 // ══════════════════════════════════════════════════════════
@@ -1110,8 +1166,6 @@ function finaliseSparse(diagVis,elapsed){
     r.drift=r.Bfitted-B_TARGET;
     r.classDiff=r.wn-r.classBase;
   });
-  // Classical deficit for sparse: show per-point in table
-  // Update deficit display with max across points
   const maxCD=Math.max(...sparseResults.map(r=>Math.abs(r.classDiff)));
   document.getElementById('classDeficit').textContent=maxCD.toFixed(2)+' ticks (max)';
 
@@ -1128,14 +1182,15 @@ function finaliseSparse(diagVis,elapsed){
       cores_active:activeCores()
     },
     truth_targets:{A:A_TARGET,B_SVET:B_TARGET,B_classical:GAMMA},
+    // Raw floats — no toFixed — preserves full 64-bit double precision in JSON
     samples:sparseResults.map(r=>({
-      n:r.n,W_SVET:r.wn,isPrime:r.isPrime,
-      B_fitted:parseFloat(r.Bfitted.toFixed(8)),
-      drift_from_CSVET:parseFloat(r.drift.toFixed(8)),
-      classical_base:parseFloat(r.classBase.toFixed(2)),
-      classical_diff:parseFloat(r.classDiff.toFixed(2))
+      n:r.n, W_SVET:r.wn, isPrime:r.isPrime,
+      B_fitted:r.Bfitted,
+      drift_from_CSVET:r.drift,
+      classical_base:r.classBase,
+      classical_diff:r.classDiff
     })),
-    B_best_estimate:parseFloat(bestB.toFixed(8)),
+    B_best_estimate:bestB,
     verdicts:{B_coeff:vB,aggregate:vB},
     elapsed_ms:parseFloat(elapsed),
     engine:{total_iterations:totalIterations,workers_used:activeCores(),
@@ -1144,6 +1199,8 @@ function finaliseSparse(diagVis,elapsed){
   lastSnap=snap;
   document.getElementById('jsonOut').textContent=JSON.stringify(snap,null,2);
   if(diagVis)renderDiagSparse(snap);
+  // Silicon Radar post-run evaluation
+  runSiliconRadar(snap.samples);
   drawCanvasSparse();
   setProgress(100,`SPARSE COMPLETE · ${elapsed}ms`);
   document.getElementById('runBtnSp').disabled=false;
@@ -1227,8 +1284,8 @@ function renderDiagSparse(snap){
       <td>${s.n.toLocaleString()}</td>
       <td>${s.W_SVET.toLocaleString()}</td>
       <td>${s.isPrime?'<span style="color:var(--prime)">PRIME</span>':'composite'}</td>
-      <td>${s.B_fitted.toFixed(8)}</td>
-      <td class="${cl}">${(dc>=0?'+':'')+dc.toFixed(8)}</td>
+      <td>${s.B_fitted.toFixed(16)}</td>
+      <td class="${cl}">${(dc>=0?'+':'')+dc.toFixed(16)}</td>
       <td style="color:var(--dim)">${s.classical_diff>=0?'+':''}${s.classical_diff.toFixed(2)}</td>
     </tr>`;
   }).join('');
@@ -1563,9 +1620,10 @@ function dl(blob,name){
 
 // ── Init ───────────────────────────────────────────────────
 updateCoreButtons();
+updateStratoGate();
 clearCanvas();
 syncInputJson();
-wlog(`SVET Proofline + RTOA v0.3 · Cores detected: ${totalCores}${isFallback?' (fallback)':''} · FRC sparse + TailTrunc dense`);
+wlog(`SVET Proofline + RTOA v0.32 · Cores detected: ${totalCores}${isFallback?' (fallback)':''} · FRC sparse + TailTrunc dense · Silicon Radar + Stratosphere Engine ready`);
 </script>
 </body>
 </html>
